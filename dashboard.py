@@ -18,8 +18,23 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("🚀 Sprint Health & Risk Analyzer")
-st.caption("AI Powered Sprint Risk & Forecasting Dashboard")
+st.markdown(
+    """
+    <h1 style='text-align: center; color:#4CAF50;'>
+        🚀 Sprint Health Tracking & Assistant
+    </h1>
+    """,
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    """
+    <h4 style='text-align: center; color:gray;'>
+        AI-Powered Sprint Risk Analysis & Forecasting
+    </h4>
+    """,
+    unsafe_allow_html=True
+)
 
 
 trend_data = sprint_trend()
@@ -61,13 +76,25 @@ elif score >= 60:
 else:
     st.error("🚨 Delivery Risk Detected")
 
-df = pd.DataFrame(Sprintdata["historical_sprints"])
+historical_df = pd.DataFrame(
+    Sprintdata["historical_sprints"]
+)
 
-col1 = st.columns(1)[0]
+current_df = pd.DataFrame(
+    [Sprintdata["current_sprint"]]
+)
 
-with col1:
+df = pd.concat(
+    [historical_df, current_df],
+    ignore_index=True
+)
+
+left, center, right = st.columns([1, 3, 1])
+
+with center:
     st.subheader("Velocity Trend")
-    st.line_chart(
+
+    st.bar_chart(
         df.set_index("sprint")["velocitySP"]
     )
 
