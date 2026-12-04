@@ -76,28 +76,6 @@ elif score >= 60:
 else:
     st.error("🚨 Delivery Risk Detected")
 
-historical_df = pd.DataFrame(
-    Sprintdata["historical_sprints"]
-)
-
-current_df = pd.DataFrame(
-    [Sprintdata["current_sprint"]]
-)
-
-df = pd.concat(
-    [historical_df, current_df],
-    ignore_index=True
-)
-
-left, center, right = st.columns([1, 3, 1])
-
-with center:
-    st.subheader("Velocity Trend")
-
-    st.bar_chart(
-        df.set_index("sprint")["velocitySP"]
-    )
-
 #with col2:
 #    st.subheader("Health Score Trend")
 
@@ -130,6 +108,30 @@ with tab3:
     st.code(executive_email())
 
 st.markdown("---")
+
+historical_df = pd.DataFrame(
+    Sprintdata["historical_sprints"]
+)
+
+current_df = pd.DataFrame(
+    [Sprintdata["current_sprint"]]
+)
+
+df = pd.concat(
+    [historical_df, current_df],
+    ignore_index=True
+)
+
+left, center, right = st.columns([1, 3, 1])
+
+with center:
+    st.subheader("Velocity Trend")
+
+    st.bar_chart(
+        df.set_index("sprint")["velocitySP"]
+    )
+
+
 
 st.caption(
     "Sprint Health Assistant v1.0"
