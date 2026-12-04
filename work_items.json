@@ -1,0 +1,282 @@
+{
+  "work_items": [
+    {
+      "id": "AB#1001",
+      "type": "User Story",
+      "title": "Build employee profile API",
+      "assignedTo": "Anita",
+      "state": "Done",
+      "storyPoints": 8,
+      "sprint": "Sprint 21",
+      "priority": "High",
+      "daysOpen": 6
+    },
+    {
+      "id": "AB#1002",
+      "type": "User Story",
+      "title": "Create payroll input validation",
+      "assignedTo": "Rahul",
+      "state": "Done",
+      "storyPoints": 5,
+      "sprint": "Sprint 21",
+      "priority": "High",
+      "daysOpen": 8
+    },
+    {
+      "id": "AB#1003",
+      "type": "User Story",
+      "title": "Add audit log for profile changes",
+      "assignedTo": "Meera",
+      "state": "Done",
+      "storyPoints": 8,
+      "sprint": "Sprint 21",
+      "priority": "Medium",
+      "daysOpen": 7
+    },
+    {
+      "id": "AB#1004",
+      "type": "User Story",
+      "title": "Implement direct deposit update flow",
+      "assignedTo": "Vikram",
+      "state": "Done",
+      "storyPoints": 13,
+      "sprint": "Sprint 21",
+      "priority": "High",
+      "daysOpen": 10
+    },
+    {
+      "id": "AB#1005",
+      "type": "User Story",
+      "title": "Update employee search filters",
+      "assignedTo": "Anita",
+      "state": "Done",
+      "storyPoints": 4,
+      "sprint": "Sprint 21",
+      "priority": "Medium",
+      "daysOpen": 4
+    },
+    {
+      "id": "AB#1006",
+      "type": "Bug",
+      "title": "Fix profile page timeout",
+      "assignedTo": "Rahul",
+      "state": "Done",
+      "storyPoints": 2,
+      "sprint": "Sprint 21",
+      "priority": "High",
+      "daysOpen": 2
+    },
+    {
+      "id": "AB#1007",
+      "type": "User Story",
+      "title": "Add payroll export validation",
+      "assignedTo": "Meera",
+      "state": "Active",
+      "storyPoints": 5,
+      "sprint": "Sprint 21",
+      "priority": "Medium",
+      "daysOpen": 15
+    },
+
+    {
+      "id": "AB#1101",
+      "type": "User Story",
+      "title": "Create payroll batch status view",
+      "assignedTo": "Anita",
+      "state": "Done",
+      "storyPoints": 8,
+      "sprint": "Sprint 22",
+      "priority": "High",
+      "daysOpen": 8
+    },
+    {
+      "id": "AB#1102",
+      "type": "User Story",
+      "title": "Add direct deposit confirmation",
+      "assignedTo": "Vikram",
+      "state": "Done",
+      "storyPoints": 13,
+      "sprint": "Sprint 22",
+      "priority": "High",
+      "daysOpen": 8
+    },
+    {
+      "id": "AB#1103",
+      "type": "User Story",
+      "title": "Improve error handling in payroll API",
+      "assignedTo": "Rahul",
+      "state": "Done",
+      "storyPoints": 5,
+      "sprint": "Sprint 22",
+      "priority": "Medium",
+      "daysOpen": 7
+    },
+    {
+      "id": "AB#1104",
+      "type": "User Story",
+      "title": "Create audit report download",
+      "assignedTo": "Meera",
+      "state": "Done",
+      "storyPoints": 8,
+      "sprint": "Sprint 22",
+      "priority": "Medium",
+      "daysOpen": 7
+    },
+    {
+      "id": "AB#1105",
+      "type": "User Story",
+      "title": "Update payroll notification template",
+      "assignedTo": "Anita",
+      "state": "Done",
+      "storyPoints": 6,
+      "sprint": "Sprint 22",
+      "priority": "Low",
+      "daysOpen": 4
+    },
+
+    {
+      "id": "AB#1201",
+      "type": "User Story",
+      "title": "Implement rehire eligibility rules",
+      "assignedTo": "Rahul",
+      "state": "Done",
+      "storyPoints": 8,
+      "sprint": "Sprint 23",
+      "priority": "High",
+      "daysOpen": 8
+    },
+    {
+      "id": "AB#1202",
+      "type": "User Story",
+      "title": "Build LMS integration endpoint",
+      "assignedTo": "Vikram",
+      "state": "Done",
+      "storyPoints": 13,
+      "sprint": "Sprint 23",
+      "priority": "High",
+      "daysOpen": 8
+    },
+    {
+      "id": "AB#1203",
+      "type": "User Story",
+      "title": "Add payroll reconciliation summary",
+      "assignedTo": "Meera",
+      "state": "Done",
+      "storyPoints": 8,
+      "sprint": "Sprint 23",
+      "priority": "High",
+      "daysOpen": 8
+    },
+    {
+      "id": "AB#1204",
+      "type": "User Story",
+      "title": "Update employee document upload",
+      "assignedTo": "Anita",
+      "state": "Done",
+      "storyPoints": 5,
+      "sprint": "Sprint 23",
+      "priority": "Medium",
+      "daysOpen": 6
+    },
+    {
+      "id": "AB#1205",
+      "type": "Bug",
+      "title": "Fix duplicate payroll record issue",
+      "assignedTo": "Rahul",
+      "state": "Active",
+      "storyPoints": 5,
+      "sprint": "Sprint 23",
+      "priority": "Critical",
+      "daysOpen": 20
+    },
+    {
+      "id": "AB#1206",
+      "type": "User Story",
+      "title": "Add payroll run notification",
+      "assignedTo": "Vikram",
+      "state": "Done",
+      "storyPoints": 5,
+      "sprint": "Sprint 23",
+      "priority": "Low",
+      "daysOpen": 4
+    },
+
+    {
+      "id": "AB#1301",
+      "type": "User Story",
+      "title": "Build direct deposit BLOB processing",
+      "assignedTo": "Vikram",
+      "state": "Done",
+      "storyPoints": 8,
+      "sprint": "Sprint 24",
+      "priority": "High",
+      "daysOpen": 6
+    },
+    {
+      "id": "AB#1302",
+      "type": "User Story",
+      "title": "Add soft-delete handling for rehires",
+      "assignedTo": "Rahul",
+      "state": "Done",
+      "storyPoints": 5,
+      "sprint": "Sprint 24",
+      "priority": "High",
+      "daysOpen": 6
+    },
+    {
+      "id": "AB#1303",
+      "type": "User Story",
+      "title": "Create Services Hub LMS link",
+      "assignedTo": "Anita",
+      "state": "Active",
+      "storyPoints": 8,
+      "sprint": "Sprint 24",
+      "priority": "Medium",
+      "daysOpen": 7
+    },
+    {
+      "id": "AB#1304",
+      "type": "User Story",
+      "title": "Add payroll exception dashboard",
+      "assignedTo": "Meera",
+      "state": "Active",
+      "storyPoints": 8,
+      "sprint": "Sprint 24",
+      "priority": "High",
+      "daysOpen": 6
+    },
+    {
+      "id": "AB#1305",
+      "type": "Bug",
+      "title": "Fix employee search intermittent failure",
+      "assignedTo": "Rahul",
+      "state": "Done",
+      "storyPoints": 3,
+      "sprint": "Sprint 24",
+      "priority": "High",
+      "daysOpen": 3
+    },
+    {
+      "id": "AB#1306",
+      "type": "User Story",
+      "title": "Improve integration retry logging",
+      "assignedTo": "Vikram",
+      "state": "Blocked",
+      "storyPoints": 5,
+      "sprint": "Sprint 24",
+      "priority": "Medium",
+      "daysOpen": 8
+    },
+    {
+      "id": "AB#1307",
+      "type": "User Story",
+      "title": "Add validation for bank account changes",
+      "assignedTo": "Meera",
+      "state": "Blocked",
+      "storyPoints": 5,
+      "sprint": "Sprint 24",
+      "priority": "High",
+      "daysOpen": 8
+    }
+  ]
+}

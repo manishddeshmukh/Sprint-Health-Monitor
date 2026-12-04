@@ -1,0 +1,73 @@
+{
+  "historical_sprints": [
+    {
+      "sprint": "Sprint 21",
+      "startDate": "2026-09-07",
+      "endDate": "2026-09-18",
+      "status": "Completed",
+      "committedSP": 42,
+      "completedSP": 38,
+      "carryoverSP": 4,
+      "addedSP": 2,
+      "removedSP": 0,
+      "bugsOpened": 5,
+      "bugsClosed": 4,
+      "capacityHours": 320,
+      "completionPercentage": 0.9048,
+      "netScopeChangeSP": 2,
+      "velocitySP": 38
+    },
+    {
+      "sprint": "Sprint 22",
+      "startDate": "2026-09-21",
+      "endDate": "2026-10-02",
+      "status": "Completed",
+      "committedSP": 40,
+      "completedSP": 40,
+      "carryoverSP": 2,
+      "addedSP": 3,
+      "removedSP": 1,
+      "bugsOpened": 4,
+      "bugsClosed": 5,
+      "capacityHours": 320,
+      "completionPercentage": 1.0,
+      "netScopeChangeSP": 2,
+      "velocitySP": 40
+    },
+    {
+      "sprint": "Sprint 23",
+      "startDate": "2026-10-05",
+      "endDate": "2026-10-16",
+      "status": "Completed",
+      "committedSP": 44,
+      "completedSP": 39,
+      "carryoverSP": 5,
+      "addedSP": 4,
+      "removedSP": 0,
+      "bugsOpened": 6,
+      "bugsClosed": 5,
+      "capacityHours": 336,
+      "completionPercentage": 0.8864,
+      "netScopeChangeSP": 4,
+      "velocitySP": 39
+    }
+  ],
+
+  "current_sprint": {
+    "sprint": "Sprint 24",
+    "startDate": "2026-11-23",
+    "endDate": "2026-12-04",
+    "status": "Current",
+    "committedSP": 42,
+    "completedSP": 24,
+    "carryoverSP": 0,
+    "addedSP": 3,
+    "removedSP": 1,
+    "bugsOpened": 5,
+    "bugsClosed": 3,
+    "capacityHours": 320,
+    "completionPercentage": 0.5714,
+    "netScopeChangeSP": 2,
+    "velocitySP": 24
+  }
+}
