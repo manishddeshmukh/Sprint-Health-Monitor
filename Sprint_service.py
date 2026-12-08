@@ -516,6 +516,34 @@ to improve delivery confidence and sprint predictability.
     return summary
  
 
+def sprint_context():
+    (
+        total_storypoint,
+        completed_sp,
+        blocked_sp,
+        active_sp,
+        remaining_sp,
+        completed_percentage
+
+    ) = calculate_story_count()
+
+    trend_data = sprint_trend()
+    aging_story = find_aging_story()
+
+    return {
+
+        "health_score":calculate_health_score(),
+        "risk":calculate_risk(completed_percentage),
+        "completion":completed_percentage,
+        "blocked_sp":blocked_sp,
+        "aging_stories":aging_story,
+        "velocity_trend":trend_data["velocityTrend"],
+        "forecast":trend_data["forecast_risk"]
+
+    }
+
+
+
 def sprint_report():
     
     (
