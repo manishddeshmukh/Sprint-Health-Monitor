@@ -33,7 +33,7 @@ Aging Stories:{sprint_context['aging_stories']}
 Provide:
 
 1. Root Cause Analysis
-2. Top 3 Active/Blocked Stories Requiring Immediate Attention
+2. Focus only on Active and Blocked stories. Never recommend stories already marked as Done. Requiring Immediate Attention
 3. Actions for Tomorrow's Daily Scrum
 4. Leadership Escalations Required
 5. Expected Impact If No Action Is Taken
