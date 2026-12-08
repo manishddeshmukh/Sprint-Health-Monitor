@@ -2,6 +2,8 @@ import streamlit as st
 import pandas as pd
 import smtplib 
 
+
+
 from Sprint_service import (
     Sprintdata,
     sprint_trend,
@@ -10,8 +12,11 @@ from Sprint_service import (
     calculate_risk,
     recommendations,
     scrum_master_email,
-    executive_email
+    executive_email,
+    sprint_context
 )
+from ai_service import (generate_recovery_plan)
+
 
 st.set_page_config(
     page_title="Sprint Health Monitor",
@@ -83,32 +88,13 @@ else:
 #        df.set_index("sprint")["HealthScore"]
 #        )
 
-tab1,tab2, tab3 = st.tabs([
+tab1,tab2, tab3, tab4 = st.tabs([
     "Dashboard",
     "Scrum Master",
-    "Executive"
+    "Executive",
+    "AI Assistant"
     ]
 )
-
-with tab1:
-
-    st.subheader("Recommendations")
-    actions = recommendations()["recommendations"]
-
-    for action in actions:
-        st.write(f"✅ {action}")
-
-with tab2:
-
-    st.subheader("Scrum Master Summary")
-    st.code(scrum_master_email())
-
-with tab3:
-    st.subheader("Executive Summary")
-    st.code(executive_email())
-
-st.markdown("---")
-
 historical_df = pd.DataFrame(
     Sprintdata["historical_sprints"]
 )
@@ -121,17 +107,51 @@ df = pd.concat(
     [historical_df, current_df],
     ignore_index=True
 )
+with tab1:
 
-left, center, right = st.columns([1, 3, 1])
+    st.subheader("Recommendations")
+    actions = recommendations()["recommendations"]
 
-with center:
-    st.subheader("Velocity Trend")
+    for action in actions:
+        st.write(f"✅ {action}")
 
-    st.bar_chart(
-        df.set_index("sprint")["velocitySP"]
-    )
+    left, center, right = st.columns([1, 3, 1])
 
+    with center:
+        st.subheader("Velocity Trend")
 
+        st.bar_chart(
+            df.set_index("sprint")["velocitySP"]
+        )
+
+with tab2:
+
+    st.subheader("Scrum Master Summary")
+    st.code(scrum_master_email())
+
+with tab3:
+    st.subheader("Executive Summary")
+    st.code(executive_email())
+
+with tab4:
+    st.subheader("AI Sprint Recovery Assistant")
+    status = st.empty()
+
+    if st.button("Generate Recovery Plan"):
+
+        #context = sprint_context()
+
+        #st.json(context)
+
+        with st.spinner("AI is analyzing sprint data..."):
+
+            plan = generate_recovery_plan(sprint_context())
+
+        st.success("Recovery plan generated")
+        
+        st.write(plan)
+
+st.markdown("---")
 
 st.caption(
     "Sprint Health Assistant v1.0"
