@@ -3,14 +3,19 @@
 #client = OpenAI(
 #    api_key=""
 #)
-from google import genai
+from openai import OpenAI
+#from google import genai
 import streamlit as st
 import requests
 
-client = genai.Client(
-    api_key=st.secrets[
-        "GEMINI_API_KEY"
-    ]
+#client = genai.Client(
+#    api_key=st.secrets[
+#        "GEMINI_API_KEY"
+#    ]
+#)
+client = OpenAI(
+    api_key=st.secrets["GROQ_API_KEY"],
+    base_url="https://api.groq.com/openai/v1"
 )
 
 def generate_recovery_plan(sprint_context):
@@ -56,13 +61,26 @@ Keep response under 400 words.
     #)
     try:
 
-        response = client.models.generate_content(
-            model="gemini-3.8-flash",
-            contents=prompt
+    #    response = client.models.generate_content(
+    #        model="gemini-3.8-flash",
+    #        contents=prompt
+    #    )
+    
+        response = client.chat.completions.create(
+            model="openai/gpt-oss-20b   ",
+            messages=[
+            {
+                "role": "user",
+                "content": prompt
+            }
+            ],
+            temperature=0.3
         )
 
-        return response.text
+        return response.choices[0].message.content
+
+        #return response.text
 
     except Exception as e:
 
-        return f"Gemini Error: {str(e)}"   
+        return f"Error: {str(e)}"   

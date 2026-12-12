@@ -4,7 +4,7 @@ from numpy import average
 import pandas as pd
 
 with open(
-    "sprint_data.json", "r"
+    "sprint_data_v2.json", "r"
     ) as file:
 
     Sprintdata = json.load(file)
@@ -54,17 +54,20 @@ def sprint_trend():
         
     
     velocity_gap = round(avg_velocity - latest_velocity,2)
+    gap_percentage = (
+        (avg_velocity - latest_velocity)/avg_velocity
+        )*100
 
-    if latest_velocity < avg_velocity:
+    if gap_percentage <=5:
+        trend = "Stable"
+        forecast_risk = "On Track"
+    
+    elif gap_percentage <= 15 :
+        trend = "Slightly Declining"
+        forecast_risk = "Monitor"
+    else:
         trend = "Declining"
         forecast_risk = "At Risk"
-    
-    elif latest_velocity > avg_velocity:
-        trend = "Improving"
-        forecast_risk = "On Track"
-    else:
-        trend = "Stable"
-        forecast_risk = "Monitor"
 
     return {
         "avg_velocity": round(avg_velocity,2),
@@ -130,14 +133,49 @@ def find_aging_story():
     aging_stories = []
 
     for story in current_items:
-        if story["daysOpen"] >= 4:
+        state = story["state"]
+        days_open = story["daysOpen"]
+
+        #ignore completed user stories
+        if state == "Done":
+            continue
+
+        is_aging = False
+
+        #New Story
+        if (
+            state == "New" 
+            and days_open >= 3
+        ):
+            is_aging = True
+        #Active Story
+        elif (
+            state == "Active" and days_open >= 5
+        ):
+            is_aging = True
+        #Blocked story
+        elif (
+            state == "Blocked"
+            and days_open >= 2
+        ):
+            is_aging = True
+        
+
+        if is_aging:
+
             aging_stories.append({
+
                 "id": story["id"],
+
                 "title": story["title"],
-                "daysOpen": story["daysOpen"]
+
+                "state": state,
+
+                "daysOpen": days_open
+
             })
 
-    return aging_stories
+        return aging_stories
 
 def recommendations():
     (
@@ -151,6 +189,7 @@ def recommendations():
     ) = calculate_story_count()
 
     aging_story_details = find_aging_story()
+    aging_count = len(find_aging_story())
     
     recs = []
 
@@ -164,17 +203,15 @@ def recommendations():
 
         recs.append("Blocked work detected. Review dependencies.")
 
-    if len(aging_story_details) >= 2:
-
-        recs.append("Multiple aging stories detected. Review WIP limits.")
+    if aging_count > 0:
+        recs.append("Focus on completing aging work items to reduce carryover risk.")
 
     if completed_percentage < 50:
 
         recs.append("Sprint completion is low. Consider scope reduction.")
 
     return {
-        "recommendations":
-        recs
+        "recommendations":recs
     }   
 
 def calculate_health_score():
@@ -195,11 +232,16 @@ def calculate_health_score():
 
     health_score = 100
 
-    if completed_percentage < 50:
+    completion_penalty = (
+        remaining_sp / total_storypoint
+        ) * 20
+    health_score -= completion_penalty
+
+    if completed_percentage  < 50:
 
         health_score -= 30
 
-    elif completed_percentage < 75:
+    elif completed_percentage  < 75:
 
         health_score -= 15
 
@@ -218,6 +260,8 @@ def calculate_health_score():
     elif len(aging_story_details) > 2:
 
         health_score -= 10
+    
+    health_score = round(health_score,0)
 
     return health_score
 
@@ -247,9 +291,28 @@ def scrum_master_email():
         completed_percentage
     )
 
+    if (
+        completed_percentage >= 75
+        and blocked_sp == 0
+     ):
+        assessment = f"""
+Sprint is progressing well with most committed work completed.
+The primary focus should be on closing the remaining active work and minimizing carryover into the next sprint.
+"""
+    elif completed_percentage >= 50:
+
+        assessment = """
+Sprint progress is moderate.
+Additional focus is required on remaining work items to maintain delivery confidence.
+"""
+
+    else:
+        assessment = """
+Sprint delivery is at risk.
+Immediate attention is required to address outstanding work and improve completion rates.
+"""
     actions = recommendations()["recommendations"]
     trend_data = sprint_trend()
-
 
     summary_table = f"""
 {'CURRENT SPRINT STATUS':<30} {'Value':>10}
@@ -289,9 +352,7 @@ Recommended Actions
 • {'\n• '.join(actions)}
 
 Overall Assessment:
-
-Sprint requires active attention.
-Blocked work and aging stories should be addressed immediately to improve delivery confidence.
+{assessment}
 
 Regards,
 
