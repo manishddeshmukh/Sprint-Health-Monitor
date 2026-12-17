@@ -13,7 +13,12 @@ from Sprint_service import (
     recommendations,
     scrum_master_email,
     executive_email,
-    sprint_context
+    sprint_context,
+    daily_action_items,
+    get_current_sprint_items,
+    developer_workload,
+    sprint_prediction
+
 )
 from ai_service import (generate_recovery_plan)
 
@@ -55,23 +60,76 @@ trend_data = sprint_trend()
 
 risk = calculate_risk(completed_percentage)
 
+# ======================================
+# ROW 1 - SPRINT PERFORMANCE
+# ======================================
+
+
+st.subheader("📊 Sprint Performance")
 col1, col2, col3, col4 = st.columns(4)
 
 with col1:
     st.metric(
-        "Health Score",
-        calculate_health_score()
+        label= "Sprint Health",
+        value= f"{calculate_health_score()}/100",
+        border = True
     )
 
 with col2:
-    st.metric("Risk",risk)
-
+    st.metric(
+        label="Sprint Completion",
+        value=f"{completed_percentage:.1f}%",
+        border=True
+    )
 with col3:
-    st.metric("Velocity Trend",trend_data["velocityTrend"])
-
+     st.metric(
+        label="Current Velocity",
+        value=f"{trend_data['latest_velocity']} SP",
+        border=True
+     )   
 with col4:
-    st.metric("Forecast",trend_data["forecast_risk"])
+    st.metric(
+        label="Sprint Risk",
+        value=risk,
+        border=True
+    )
+# ======================================
+# ROW 2 - DELIVERY MONITORING
+# ======================================
+st.subheader("🎯 Delivery Monitoring")
+col5, col6, col7, col8 = st.columns(4)
 
+with col5:
+
+    st.metric(
+        label="Completed Story Points",
+        value=completed_sp,
+        border=True
+    )
+with col6:
+
+    st.metric(
+        label="Remaining Story Points",
+        value=remaining_sp,
+        border=True
+    )
+with col7:
+
+    st.metric(
+        label="Blocked Story Points",
+        value=blocked_sp,
+        border=True
+    )
+with col8:
+
+    st.metric(
+        label="Sprint Forecast",
+        value=trend_data["forecast_risk"],
+        border=True
+    )
+# ======================================
+# SPRINT HEALTH STATUS
+# ======================================
 score = calculate_health_score()
 
 if score >= 80:
@@ -80,19 +138,29 @@ elif score >= 60:
     st.warning("⚠ Sprint Needs Attention")
 else:
     st.error("🚨 Delivery Risk Detected")
+st.divider()
+# ======================================
+# SPRINT PROGRESS
+# ======================================
+st.subheader("📈 Sprint Progress")
+progress_value = max(
+    0.0,
+    min(completed_percentage / 100, 1.0)
+)
+st.progress(progress_value)
 
-#with col2:
-#    st.subheader("Health Score Trend")
+st.caption(
+    f"{completed_sp} of {total_storypoint} "
+    f"story points completed"
+)
 
-#    st.line_chart(
-#        df.set_index("sprint")["HealthScore"]
-#        )
 
-tab1,tab2, tab3, tab4 = st.tabs([
+tab1,tab2, tab3, tab4, tab5 = st.tabs([
     "Dashboard",
     "Scrum Master",
     "Executive",
-    "AI Assistant"
+    "AI Assistant",
+    "Generate Action Plan"
     ]
 )
 historical_df = pd.DataFrame(
@@ -107,6 +175,7 @@ df = pd.concat(
     [historical_df, current_df],
     ignore_index=True
 )
+
 with tab1:
 
     st.subheader("Recommendations")
@@ -134,6 +203,37 @@ with tab3:
     st.code(executive_email())
 
 with tab4:
+    
+    st.subheader("🔮 AI Sprint Prediction")
+    prediction = sprint_prediction()
+    
+    if prediction["predicted_completion"] is not None:
+        col1, col2, col3 = st.columns(3)
+        with col1:
+            st.metric(
+                "Predicted Completion",
+                f"{prediction['predicted_completion']}%",
+                border = True
+            )
+        with col2:
+            st.metric(
+                "Expected Unfinished SP",
+                prediction["unfinished_sp"],
+                border = True
+            )
+        with col3:
+            st.metric(
+                "Forecast Status",
+                prediction["forecast_status"],
+                border = True
+            )
+            st.caption(
+                "Forecast based on historical average velocity "
+                "and current sprint completion."
+            )
+    else:
+            st.info(prediction["forecast_status"])
+
     st.subheader("AI Sprint Recovery Assistant")
     status = st.empty()
 
@@ -150,6 +250,14 @@ with tab4:
         st.success("Recovery plan generated")
         
         st.write(plan)
+with tab5:
+    st.subheader("🎯 Today's Action Items")
+
+    actions = daily_action_items()
+
+    for action in actions:
+
+        st.markdown(f"• {action}")
 
 st.markdown("---")
 

@@ -1,5 +1,6 @@
 
 import json
+from turtle import done
 from numpy import average
 import pandas as pd
 
@@ -36,6 +37,103 @@ def get_current_sprint_items():
 
         if item["sprint"] == CURRENT_SPRINT
     ]
+
+def daily_action_items():
+
+    current_items = get_current_sprint_items()
+
+    actions = []
+
+    for item in current_items:
+
+        state = item["state"]
+
+        priority = item["priority"]
+
+        days_open = item["daysOpen"]
+
+        if state == "Active" and days_open >= 5:
+
+            actions.append(
+                "Follow up with "
+                + item["assignedTo"]
+                + " on "
+                + item["id"]
+                + " ("
+                + str (item["daysOpen"])
+                + " days open)"
+            )
+
+        if state == "New" and priority in ["High", "Critical"]:
+
+            actions.append(
+                "Start high-priority item "
+                + item["id"]
+            )
+
+        if item.get("remainingSP", 0) > 0:
+
+            actions.append(
+                item["id"]
+                + " has "
+                + str(item["remainingSP"])
+                + " SP remaining"
+            )
+    print(actions)
+    return actions
+
+def developer_workload():
+    current_items = get_current_sprint_items()
+    max_capacity = 10
+    workload = {}
+
+    for item in current_items:
+        #if item["state"] != "Done":
+            developer = item["assignedTo"]
+            #sp = item["storyPoints"]
+            if developer not in workload:
+                workload[developer] = {
+                    "developer": developer,
+                    "assignedSp":0,
+                    "activeStories":0,
+                    "newStories":0
+                    
+                    }
+            if item["state"] == "Active":
+                workload[developer]["assignedSp"] += item["storyPoints"]
+                workload[developer]["activeStories"] += 1
+
+            elif item["state"] == "New":
+                workload[developer]["assignedSp"] += item["storyPoints"]
+                workload[developer]["newStories"] += 1            
+               
+    capacity_view = []
+
+    for developer, details in workload.items():
+
+        if details["activeStories"] > 0:
+            status = "Currently working"
+        elif details["newStories"] > 0:
+            status = "Work Assigned - Not Started"
+        else:
+            status = "No pending work"
+
+        capacity_view.append({
+            "developer":developer,
+            "assignedSp":details["assignedSp"],
+            "status":status
+
+            })
+        
+
+        
+    return capacity_view
+
+
+
+
+
+
 
 def sprint_trend():
     
@@ -107,7 +205,10 @@ def calculate_story_count():
 
      
     remaining_sp = (total_storypoint - completed_sp)
-    completed_percentage = (completed_sp/total_storypoint) * 100    
+    completed_percentage = ((completed_sp/total_storypoint) * 100
+    if total_storypoint > 0
+    else 0)
+    
     return (
         total_storypoint,
         completed_sp,
@@ -158,24 +259,17 @@ def find_aging_story():
             state == "Blocked"
             and days_open >= 2
         ):
-            is_aging = True
-        
+            is_aging = True        
 
         if is_aging:
-
             aging_stories.append({
-
                 "id": story["id"],
-
                 "title": story["title"],
-
                 "state": state,
-
                 "daysOpen": days_open
-
             })
 
-        return aging_stories
+    return aging_stories
 
 def recommendations():
     (
@@ -195,9 +289,7 @@ def recommendations():
 
     if blocked_sp >= 10:
 
-        recs.append(
-            "Critical blocked work detected. Immediate escalation required."
-        )
+        recs.append("Critical blocked work detected. Immediate escalation required.")
 
     elif blocked_sp >= 5:
 
@@ -210,9 +302,7 @@ def recommendations():
 
         recs.append("Sprint completion is low. Consider scope reduction.")
 
-    return {
-        "recommendations":recs
-    }   
+    return {"recommendations":recs}   
 
 def calculate_health_score():
 
@@ -226,15 +316,15 @@ def calculate_health_score():
 
     ) = calculate_story_count()
 
-    aging_story_details = (
-        find_aging_story()
-    )
-
+    aging_story_details = find_aging_story() or []
+    
     health_score = 100
+    
+    completion_penalty = ((remaining_sp / total_storypoint) * 20
 
-    completion_penalty = (
-        remaining_sp / total_storypoint
-        ) * 20
+    if total_storypoint > 0
+    else 0)
+
     health_score -= completion_penalty
 
     if completed_percentage  < 50:
@@ -265,6 +355,68 @@ def calculate_health_score():
 
     return health_score
 
+def sprint_prediction():
+    trend = sprint_trend()
+    (
+        total_storypoint,
+        completed_sp,
+        blocked_sp,
+        active_sp,
+        remaining_sp,
+        completed_percentage
+    ) = calculate_story_count()
+    
+    avg_velocity = trend["avg_velocity"]
+    
+    recent_sprints = historical_sprints[-3:]
+
+    velocities = [
+        sprint["completedSP"]
+        for sprint in recent_sprints
+    ]
+    if not velocities:
+        return {
+            "predicted_completion": None,
+            "unfinished_sp": None,
+            "predicted_sp": None,
+            "forecast_status": "Insufficient Historical Data"
+        }
+    average_velocity = sum(velocities) / len(velocities)
+   
+    if total_storypoint <= 0:
+        return {
+            "predicted_completion": None,
+            "unfinished_sp": None,
+            "predicted_sp": None,
+            "forecast_status": "No Committed Work"
+        }
+    predicted_sp = min(
+        total_storypoint,
+        max(completed_sp, average_velocity)
+    )
+    predicted_completion = round(
+        (predicted_sp / total_storypoint) * 100,
+        1
+    )
+    unfinished_sp = round(
+        max(0, total_storypoint - predicted_sp),
+        1
+    )
+    if unfinished_sp == 0:
+        forecast_status = "On Track"
+    elif predicted_completion >= 90:
+        forecast_status = "Minor Spillover Risk"
+    else:
+        forecast_status = "Delivery Risk"
+
+    return {
+        "predicted_completion": predicted_completion,
+        "unfinished_sp": unfinished_sp,
+        "predicted_sp": round(predicted_sp, 1),
+        "forecast_status": forecast_status
+    }
+    
+
 def scrum_master_email():
 
     (
@@ -276,7 +428,7 @@ def scrum_master_email():
         completed_percentage
 
     ) = calculate_story_count()
-
+    
     aging_story_details = find_aging_story()
 
     if aging_story_details:
@@ -287,9 +439,7 @@ def scrum_master_email():
     else:
         aging_text = "None"
 
-    risk = calculate_risk(
-        completed_percentage
-    )
+    risk = calculate_risk(completed_percentage)
 
     if (
         completed_percentage >= 75
@@ -324,7 +474,6 @@ Immediate attention is required to address outstanding work and improve completi
 {'Blocked Story Points':<30} {blocked_sp:>10}
 {'Sprint Risk':<30} {risk:>10}
 """
-
     velocity_table = f"""
 {'VELOCITY ANALYSIS':<30} {'Value':>10}
 {'-' * 50}
@@ -334,17 +483,32 @@ Immediate attention is required to address outstanding work and improve completi
 {'Velocity Trend':<30} {trend_data['velocityTrend']:>10}
 {'Forecast Status':<30} {trend_data['forecast_risk']:>10}
 """
+    capacity_data = developer_workload()
+
+    resource_text = "\n".join(
+f"{member['developer']:<15}"
+f"{member['assignedSp']:<12}"
+f"{member['status']}"
+for member in capacity_data
+)
+    resource_table = f"""
+{'TEAM RESOURCE AVAILABILITY':<35}
+{'-' * 50}
+{'Developer':<15} {'Pending SP':<10} {'Status'}
+{'-' * 50}
+{resource_text}
+"""
     email_body = f"""
 
-Subject : Sprint Health Assessment
-
-Hi Scrum Master,
+Sprint Health Assessment
 
 The current sprint health score is {calculate_health_score()}/100.
 Current sprint status
 {summary_table}
 Velocity Analysis
 {velocity_table}
+{resource_table}
+
 Aging Stories
 {aging_text}
 
@@ -623,65 +787,35 @@ def sprint_report():
 
     trend_data = sprint_trend()
 
-    print(
-        "\n================= Sprint Health Report ================="
-    )
+    print("\n================= Sprint Health Report =================")
 
-    print(
-        f"Project Health Score: {calculate_health_score()}"
-    )
+    print(f"Project Health Score: {calculate_health_score()}")
 
-    print(
-        f"Total Story Points: {total_storypoint}"
-    )
+    print(f"Total Story Points: {total_storypoint}")
 
-    print(
-        f"Completed Story Points: {completed_sp}"
-    )
+    print(f"Completed Story Points: {completed_sp}")
 
-    print(
-        f"Completion Percentage: {completed_percentage:.2f}%"
-    )
+    print(f"Completion Percentage: {completed_percentage:.2f}%")
 
-    print(
-        f"Blocked Story Points: {blocked_sp}"
-    )
+    print(f"Blocked Story Points: {blocked_sp}")
 
-    print(
-        f"Active Story Points: {active_sp}"
-    )
+    print(f"Active Story Points: {active_sp}")
 
-    print(
-        f"Remaining Story Points: {remaining_sp}"
-    )
+    print(f"Remaining Story Points: {remaining_sp}")
 
-    print(
-        f"Sprint Risk: {risk}"
-    )
+    print(f"Sprint Risk: {risk}")
 
-    print(
-        f"Velocity Trend: {trend_data['velocityTrend']}"
-    )
+    print(f"Velocity Trend: {trend_data['velocityTrend']}")
 
-    print(
-        f"Forecast Status: {trend_data['forecast_risk']}"
-    )
+    print(f"Forecast Status: {trend_data['forecast_risk']}")
 
-    print(
-        f"Historical Average Velocity: {trend_data['avg_velocity']}"
-    )
+    print(f"Historical Average Velocity: {trend_data['avg_velocity']}")
 
-    print(
-        f"Current Velocity: {trend_data['latest_velocity']}"
-    )
+    print(f"Current Velocity: {trend_data['latest_velocity']}")
 
-    print(
-        f"Velocity Gap: {trend_data['velocity_gap']}"
-    )
+    print(f"Velocity Gap: {trend_data['velocity_gap']}")
 
-    print(
-        f"Recommendations:"
-    )
+    print(f"Recommendations:")
 
     for rec in recommendations()["recommendations"]:
 
@@ -689,9 +823,7 @@ def sprint_report():
             f" - {rec}"
         )
 
-    print(
-        f"Aging Stories: {', '.join(aging_story_ID)}"
-    )
+    print(f"Aging Stories: {', '.join(aging_story_details)}")
 
    
     

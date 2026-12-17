@@ -228,22 +228,22 @@
       "type": "User Story",
       "title": "Create Services Hub LMS link",
       "assignedTo": "Anita",
-      "state": "Active",
+      "state": "Done",
       "storyPoints": 8,
       "sprint": "Sprint 24",
       "priority": "Medium",
-      "daysOpen": 7
+      "daysOpen": 5
     },
     {
       "id": "AB#1304",
       "type": "User Story",
       "title": "Add payroll exception dashboard",
       "assignedTo": "Meera",
-      "state": "Active",
+      "state": "Done",
       "storyPoints": 8,
       "sprint": "Sprint 24",
       "priority": "High",
-      "daysOpen": 6
+      "daysOpen": 4
     },
     {
       "id": "AB#1305",
@@ -261,7 +261,7 @@
       "type": "User Story",
       "title": "Improve integration retry logging",
       "assignedTo": "Vikram",
-      "state": "Blocked",
+      "state": "Active",
       "storyPoints": 5,
       "sprint": "Sprint 24",
       "priority": "Medium",
@@ -272,11 +272,13 @@
       "type": "User Story",
       "title": "Add validation for bank account changes",
       "assignedTo": "Meera",
-      "state": "Blocked",
+      "state": "New",
       "storyPoints": 5,
       "sprint": "Sprint 24",
       "priority": "High",
-      "daysOpen": 8
+      "daysOpen": 8,
+      "remainingSP":1	
+	
     }
   ]
 }
