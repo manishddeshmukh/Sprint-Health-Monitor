@@ -5,17 +5,20 @@
 #)
 from openai import OpenAI
 #from google import genai
+
 import streamlit as st
 import requests
+import json
+from groq import Groq
 
 #client = genai.Client(
 #    api_key=st.secrets[
 #        "GEMINI_API_KEY"
 #    ]
 #)
-client = OpenAI(
+client = Groq(
     api_key=st.secrets["GROQ_API_KEY"],
-    base_url="https://api.groq.com/openai/v1"
+   #base_url="https://api.groq.com/openai/v1"
 )
 
 def generate_recovery_plan(sprint_context):
@@ -24,6 +27,33 @@ def generate_recovery_plan(sprint_context):
         for story in sprint_context["aging_stories"]
     ])
     prompt = f"""
+
+Analyze the following sprint data:
+{json.dumps(sprint_context, indent=2)}
+
+Generate a practical Sprint Recovery Plan.
+
+Include:
+
+1. Root Cause Investigation
+   Identify confirmed risks and possible causes.
+2. Top 3 Work Items Requiring Attention
+   Focus on unfinished Active, Blocked, and high-priority New items.
+   Mention actual work-item IDs and developers.
+3. Daily Scrum Action Plan
+   Recommend specific follow-up actions.
+4. Leadership Escalations
+   Identify issues requiring management decisions.
+5. Expected Impact Without Intervention
+   Explain potential delivery consequences.
+Important rules:
+- Use only the provided sprint data.
+- Never recommend completed work items.
+- Do not invent blockers or dependencies.
+- Do not assume aging means no progress.
+- Distinguish confirmed facts from possible risks.
+- Avoid generic recommendations.
+- Keep the response under 400 words.
 
 Current Sprint:
 
@@ -44,7 +74,6 @@ Provide:
 5. Expected Impact If No Action Is Taken
 
 Keep the response concise, practical, and action-oriented.
-Keep response under 400 words.
 """
 
     #response = client.chat.completions.create(
@@ -67,8 +96,12 @@ Keep response under 400 words.
     #    )
     
         response = client.chat.completions.create(
-            model="openai/gpt-oss-20b   ",
+            model="openai/gpt-oss-120b",
             messages=[
+            {
+                "role": "system",
+                "content": ("You are a data-grounded Agile Delivery Advisor.")
+            },
             {
                 "role": "user",
                 "content": prompt

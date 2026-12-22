@@ -17,7 +17,11 @@ from Sprint_service import (
     daily_action_items,
     get_current_sprint_items,
     developer_workload,
-    sprint_prediction
+    sprint_prediction,
+    management_action_plan,
+    scope_change_analysis,
+    get_historical_open_items,
+    historical_management_actions
 
 )
 from ai_service import (generate_recovery_plan)
@@ -139,6 +143,45 @@ elif score >= 60:
 else:
     st.error("🚨 Delivery Risk Detected")
 st.divider()
+
+st.subheader("📌 Sprint Scope Change")
+scope = scope_change_analysis()
+col1, col2, col3 = st.columns(3)
+with col1:
+    st.metric(
+        "Original Commitment",
+        str(scope["original_scope"]) + " SP",
+        border=True
+    )
+with col2:
+    st.metric(
+        "Current Scope",
+        str(scope["current_scope"]) + " SP",
+        border=True
+    )
+with col3:
+    st.metric(
+        "Net Scope Change",
+        f"{scope['net_change']:+} SP",
+        border=True
+    )
+if scope["status"] == "Scope Increased":
+
+    st.warning(
+        "⚠️ Sprint scope increased by "
+        + str(scope["scope_growth"])
+        + "%. Review the impact on delivery commitments."
+    )
+elif scope["status"] == "Scope Reduced":
+        st.info(
+        "Sprint scope reduced by "
+        + str(abs(scope["net_change"]))
+        + " SP."
+    )
+else:
+    st.success("✅ No sprint scope changes detected.")
+
+st.divider()
 # ======================================
 # SPRINT PROGRESS
 # ======================================
@@ -204,35 +247,36 @@ with tab3:
 
 with tab4:
     
-    st.subheader("🔮 AI Sprint Prediction")
+    st.subheader("🔮 Sprint Delivery Assessment")
     prediction = sprint_prediction()
+
+    col1, col2, col3 = st.columns(3)
     
-    if prediction["predicted_completion"] is not None:
-        col1, col2, col3 = st.columns(3)
-        with col1:
-            st.metric(
-                "Predicted Completion",
+    with col1:
+        st.metric(
+        "Actual Completion",
                 f"{prediction['predicted_completion']}%",
                 border = True
             )
-        with col2:
+    with col2:
             st.metric(
-                "Expected Unfinished SP",
+                "Outstanding Story Points",
                 prediction["unfinished_sp"],
                 border = True
             )
-        with col3:
+    with col3:
             st.metric(
-                "Forecast Status",
-                prediction["forecast_status"],
+                "Historical Velocity Benchmark",
+                prediction["historical_benchmark"],
                 border = True
             )
-            st.caption(
-                "Forecast based on historical average velocity "
-                "and current sprint completion."
-            )
-    else:
-            st.info(prediction["forecast_status"])
+    st.info(
+        "Delivery Assessment:" + prediction["forecast_status"]
+    )
+    st.caption(
+    "Historical benchmark is based on previous sprint velocity. "
+    "It is not a prediction of final sprint completion."
+)
 
     st.subheader("AI Sprint Recovery Assistant")
     status = st.empty()
@@ -251,13 +295,104 @@ with tab4:
         
         st.write(plan)
 with tab5:
-    st.subheader("🎯 Today's Action Items")
+    st.subheader("🎯 Current Work items status")
 
     actions = daily_action_items()
 
-    for action in actions:
+    if actions:
+        df_actions = pd.DataFrame(actions)
 
-        st.markdown(f"• {action}")
+        df_breakdown = df_actions[
+            ["Work Item","Owner","Remaining SP","Observation"]
+            ]
+        st.dataframe(
+            df_breakdown,
+            hide_index=True,
+            width = 650
+        )
+        total_remaining = df_breakdown["Remaining SP"].sum()
+        st.caption(
+            "Total outstanding work: "
+            + str(total_remaining)
+            + " SP across "
+            + str(len(df_breakdown))
+            + " Work Item."
+        )
+    else:
+        st.success("No outstanding work items.")   
+
+    st.divider()
+
+    st.subheader("⚠️ Unresolved Work from Previous Sprints")
+    historical_items = get_historical_open_items()
+    if historical_items:
+        historical_data = []
+        for item in historical_items:
+            historical_data.append({
+                "Work Item": item["id"],
+                "Original Sprint": item["sprint"],
+                "Owner": item["assignedTo"],
+                "State": item["state"],
+                "Priority": item["priority"],
+                "Days Open": item["daysOpen"],
+                "Remaining SP": item.get("remainingSP",item["storyPoints"])
+        })
+        df_historical = pd.DataFrame(historical_data)
+        st.dataframe(
+            df_historical,
+            hide_index=True,
+            width=850
+        )
+        historical_sp = df_historical["Remaining SP"].sum()
+        st.warning(
+            "Unresolved historical work: "
+            + str(historical_sp)
+            + " SP. Confirm whether these items require "
+            "attention or carryover into the current sprint."
+        )
+
+    else:
+        st.success("No unresolved historical work identified.")
+
+
+
+    st.divider()
+
+    st.subheader("🎯 Today's Management Action Plan")
+    management_actions = management_action_plan()
+    top_actions = management_actions[:4]
+    other_actions = management_actions[4:]
+    historical_actions = historical_management_actions()
+    if management_actions:
+        st.markdown("### Immediate Management Priorities")
+
+    for action in top_actions:
+
+        with st.expander(
+            action["level"] + " | "
+            + action["work_item"] + " | "
+            + action["owner"],
+            expanded=True
+        ):
+
+            st.write("**Observation:** " + action["observation"])
+            st.write("**Outstanding Work:** "+ str(action["remaining_sp"]) + " SP")
+            st.write("**Management Action:** " + action["action"])
+            st.write("**Expected Outcome:** " + action["outcome"])
+
+    if other_actions:
+
+        st.markdown("### Additional Follow-ups")
+        for action in other_actions:
+            st.write(
+                "• " + action["level"]
+                + " | " + action["work_item"]
+                + " | " + action["owner"]
+                + " | " + action["observation"]
+            )
+    else:
+        st.success("No outstanding management actions.")
+st.divider()
 
 st.markdown("---")
 

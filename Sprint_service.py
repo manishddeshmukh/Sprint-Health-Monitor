@@ -4,14 +4,14 @@ from numpy import average
 import pandas as pd
 
 with open(
-    "sprint_data_v2.json", "r"
+    "sprint_data_all_complete.json", "r"
     ) as file:
 
     Sprintdata = json.load(file)
 
 
 with open(
-    "work_items.json",
+    "work_items_all_complete.json",
     "r"
 ) as file:
 
@@ -37,6 +37,49 @@ def get_current_sprint_items():
         if item["sprint"] == CURRENT_SPRINT
     ]
 
+def get_historical_open_items():
+    historical_items = []
+    current_ids = {item["id"]
+        for item in get_current_sprint_items()
+    }
+    for item in work_items:
+        if item["sprint"] == CURRENT_SPRINT:
+            continue
+        if item["state"] == "Done":
+            continue
+        if item["id"] in current_ids:
+            continue
+        historical_items.append(item)
+    return historical_items
+
+def scope_change_analysis():
+    sprint = Sprintdata["current_sprint"]
+    current_scope = sprint.get("committedSP", 0)
+    added_sp = sprint.get("addedSP", 0)
+    removed_sp = sprint.get("removedSP", 0)
+    net_change = added_sp - removed_sp
+    original_scope = current_scope - net_change
+    if original_scope > 0:
+        scope_growth = round((net_change / original_scope) * 100,1
+        )
+    else:
+        scope_growth = 0
+    if net_change > 0:
+        status = "Scope Increased"
+    elif net_change < 0:
+        status = "Scope Reduced"
+    else:
+        status = "No Scope Change"
+    return {
+        "original_scope": original_scope,
+        "current_scope": current_scope,
+        "added_sp": added_sp,
+        "removed_sp": removed_sp,
+        "net_change": net_change,
+        "scope_growth": scope_growth,
+        "status": status
+    }
+
 def daily_action_items():
 
     current_items = get_current_sprint_items()
@@ -44,42 +87,186 @@ def daily_action_items():
     actions = []
 
     for item in current_items:
-
+       
+        if item["state"] == "Done":
+            continue
         state = item["state"]
-
         priority = item["priority"]
-
         days_open = item["daysOpen"]
 
-        if state == "Active" and days_open >= 5:
 
-            actions.append(
+        remaining_sp = item.get("remainingSP", item["storyPoints"])
+
+        if state == "Blocked":
+            observation = "Blocked since " + str(days_open) + " days"
+            recommendations = "Escalate blocker and resolve dependencies"
+        elif item["type"] == "Bug" and priority == "Critical":
+            observation = "Critical Defect"
+            recommendations = "Prioritize defect resolution"
+        elif state == "Active" and days_open >= 5:
+            observation = "Open since " + str(days_open) + " days"
+            recommendations = "Follow up with developer and review completion plan"
+        elif state == "New" and priority in ["High", "Critical"]:
+            observation = "High priority item not started/assigned"
+            recommendations = "Review assignment and start development"
+        elif remaining_sp >= 5:
+            observation = "Significant remaining work"
+            recommendations = "Review remaining scope and delivery plan"
+        else:
+            observation = "Pending work"
+            recommendations = "Review progress during Daily Scrum call"
+        actions.append({
+            "Work Item": item["id"],
+            "Owner": item["assignedTo"],
+            "Remaining SP": remaining_sp,
+            "Observation": observation,
+            "Recommended Action": recommendations
+        })
+
+    #print(actions)
+    return actions
+
+def historical_management_actions():
+    historical_items = get_historical_open_items()
+    actions = []
+    for item in historical_items:
+        if (
+            item["type"] == "Bug" 
+            and item["priority"] == "Critical"
+        ):
+            priority = "Critical"
+            recommendation = (
+                "Review unresolved critical defect with "
+                + item["assignedTo"]
+                + ". Confirm its current impact, "
+                "blockers, and escalation requirements."
+            )
+        else:
+            priority = "High"
+            recommendation = (
                 "Follow up with "
                 + item["assignedTo"]
-                + " on "
-                + item["id"]
-                + " ("
-                + str (item["daysOpen"])
-                + " days open)"
+                + " to confirm the current status "
+                "and decide whether the item should "
+                "be carried into the current sprint."
             )
+        actions.append({
 
-        if state == "New" and priority in ["High", "Critical"]:
+            "Work Item": item["id"],
+            "Original Sprint": item["sprint"],
+            "Owner": item["assignedTo"],
+            "Priority": priority,
+            "Days Open": item["daysOpen"],
+            "Management Action": recommendation
 
-            actions.append(
-                "Start high-priority item "
-                + item["id"]
-            )
+        })
 
-        if item.get("remainingSP", 0) > 0:
-
-            actions.append(
-                item["id"]
-                + " has "
-                + str(item["remainingSP"])
-                + " SP remaining"
-            )
-    print(actions)
     return actions
+
+
+
+def management_action_plan():
+    actions = daily_action_items()
+    current_items = get_current_sprint_items()
+
+    items_by_id = {
+        item["id"]: item
+        for item in current_items                   
+    }
+    management_actions = []
+
+    for action in actions:
+        work_id = action["Work Item"]
+        item = items_by_id.get(work_id)
+
+        if item is None:
+            continue
+        state = item["state"]
+        priority = item["priority"]
+        days_open = item["daysOpen"]
+        owner = item["assignedTo"]
+        remaining_sp = action["Remaining SP"]
+
+        if state == "Done":
+            continue
+               
+        if item["type"] == "Bug" and priority == "Critical":
+            rank = 1
+            level = "🔴 Critical"
+            observation = "Blocked for " + str(days_open) + " days"
+            next_action = (
+                "Review defect " + work_id
+                + " with " + owner
+                + ". Confirm impact, blockers, and resolution plan."
+            )
+            outcome = "Confirmed defect resolution plan"
+
+        elif state == "Blocked":
+            rank = 1
+            level = "P1 Critical"
+            observation = (
+                "Blocked for " + str(days_open) + " days"
+            )
+            next_action = (
+                "Investigate blocker with " + owner
+                + " and escalate unresolved dependencies."
+            )
+            outcome = "Blocker resolution plan"
+        
+        elif state == "Active" and days_open >= 5:
+            rank = 2
+            level = "🔴 High"
+            observation = "Active for " + str(days_open) + " days"
+            next_action = (
+                "Follow up with " + owner + " to verify progress, identify possible dependencies, and confirm remaining effort."
+            )
+            outcome = "Realistic completion plan"
+        elif state == "New" and "priority" in ["High", "Critical"]:
+            rank =3
+            level = "🟠 High"
+            observation = "High-priority work not started"
+            next_action = ("Review priority and assignment with " +
+                owner + ". Confirm when development can start."
+            )
+            outcome = "Confirmed development start plan"
+        elif remaining_sp >= 5:
+            rank = 4
+            level = "🟡 Medium"
+            observation = "Significant remaining work"
+            next_action = ("Review remaining scope with " +
+            owner + " and confirm the delivery plan."
+            )
+            outcome = "Updated work completion plan"
+        else: 
+            rank = 5
+            level = "🟢 Normal"
+            observation = "Pending work"
+            next_action = ("Review progress with " +
+                owner + " during Daily Scrum."
+            )
+            outcome = "Updated work item status"
+        management_actions.append({
+
+            "rank": rank,
+            "level": level,
+            "work_item": work_id,
+            "owner": owner,
+            "remaining_sp": remaining_sp,
+            "observation": observation,
+            "action": next_action,
+            "outcome": outcome,
+            "days_open": days_open
+
+        })
+        management_actions.sort(
+        key=lambda x: (
+            x["rank"],
+            -x["days_open"],
+            -x["remaining_sp"]
+        )
+    )
+
+    return management_actions    
 
 def developer_workload():
     current_items = get_current_sprint_items()
@@ -129,11 +316,6 @@ def developer_workload():
     return capacity_view
 
 
-
-
-
-
-
 def sprint_trend():
     
     historical_sprints = (Sprintdata["historical_sprints"])
@@ -177,16 +359,12 @@ def sprint_trend():
 
 def calculate_story_count():
 
-    current_items = (
-        get_current_sprint_items()
-    )
-    
+    current_items = (get_current_sprint_items())    
     
     total_storypoint = 0
     completed_sp = 0
     blocked_sp = 0
-    active_sp = 0
-    
+    active_sp = 0    
     
     for story in current_items:
         #print(story["fields"])
@@ -219,12 +397,38 @@ def calculate_story_count():
     
 def calculate_risk(completed_percentage):
 #risk = ""
-    if completed_percentage < 50:
-        return "High"
-    elif completed_percentage <80:
-        return "Medium"
-    else:
-        return "Low"
+    (
+        total_storypoint,
+        completed_sp,
+        blocked_sp,
+        active_sp,
+        remaining_sp,
+        completion_percentage
+    ) = calculate_story_count()
+    current_items = get_current_sprint_items()
+    critical_bugs = 0
+
+    for item in current_items:
+        if (
+            item["type"] == "Bug"
+            and item["priority"] == "Critical"
+            and item["state"] != "Done"
+        ):
+            critical_bugs += 1
+        if blocked_sp >= 10:
+            risk = "High"
+        elif critical_bugs > 0:
+            risk = "High"
+        elif completed_percentage < 50:
+            risk =  "High"
+        elif blocked_sp >=5:
+            risk = "Medium"
+        elif completed_percentage < 75:
+            risk = "Medium"
+        else: 
+            risk = "Low"
+        
+        return risk
     
 #    return risk
 def find_aging_story():
@@ -243,21 +447,13 @@ def find_aging_story():
         is_aging = False
 
         #New Story
-        if (
-            state == "New" 
-            and days_open >= 3
-        ):
+        if (state == "New" and days_open >= 3):
             is_aging = True
         #Active Story
-        elif (
-            state == "Active" and days_open >= 5
-        ):
+        elif (state == "Active" and days_open >= 5):
             is_aging = True
         #Blocked story
-        elif (
-            state == "Blocked"
-            and days_open >= 2
-        ):
+        elif (state == "Blocked" and days_open >= 2):
             is_aging = True        
 
         if is_aging:
@@ -285,6 +481,17 @@ def recommendations():
     aging_count = len(find_aging_story())
     
     recs = []
+    scope = scope_change_analysis()
+
+    if scope["net_change"] > 0:
+
+        recs.append(
+        "An additional " + str(scope["added_sp"]) + " SP has increased the sprint scope by"        
+        + str(scope["net_change"])
+        + " SP ("
+        + str(scope["scope_growth"])
+        + "%). Review the impact on team capacity, confirm whether the new work supports the Sprint Goal, and agree on priorities with the Product Owner."        
+    )
 
     if blocked_sp >= 10:
 
@@ -355,7 +562,7 @@ def calculate_health_score():
     return health_score
 
 def sprint_prediction():
-    trend = sprint_trend()
+    
     (
         total_storypoint,
         completed_sp,
@@ -365,53 +572,54 @@ def sprint_prediction():
         completed_percentage
     ) = calculate_story_count()
     
+    trend = sprint_trend()
     avg_velocity = trend["avg_velocity"]
     
-    recent_sprints = historical_sprints[-3:]
+    #recent_sprints = historical_sprints[-3:]
 
-    velocities = [
-        sprint["completedSP"]
-        for sprint in recent_sprints
-    ]
-    if not velocities:
-        return {
-            "predicted_completion": None,
-            "unfinished_sp": None,
-            "predicted_sp": None,
-            "forecast_status": "Insufficient Historical Data"
-        }
-    average_velocity = sum(velocities) / len(velocities)
+    #velocities = [sprint["completedSP"]
+        #for sprint in recent_sprints
+    #]
+    #if not velocities:
+    #    return {
+    #        "predicted_completion": None,
+    #        "unfinished_sp": None,
+    #        "predicted_sp": None,
+    #        "forecast_status": "Insufficient Historical Data"
+    #    }
+    #average_velocity = sum(velocities) / len(velocities)
    
     if total_storypoint <= 0:
         return {
             "predicted_completion": None,
             "unfinished_sp": None,
-            "predicted_sp": None,
-            "forecast_status": "No Committed Work"
+            "historical_benchmark": None,
+            "forecast_status": "No Sprint Data"
         }
-    predicted_sp = min(
-        total_storypoint,
-        max(completed_sp, average_velocity)
+    historical_benchmark = round(
+        min(avg_velocity/total_storypoint * 100,100),1
     )
-    predicted_completion = round(
-        (predicted_sp / total_storypoint) * 100,
-        1
+    actual_completion  = round(
+        (completed_sp / total_storypoint) * 100,1
     )
     unfinished_sp = round(
-        max(0, total_storypoint - predicted_sp),
+        max(0, total_storypoint - completed_sp),
         1
     )
-    if unfinished_sp == 0:
-        forecast_status = "On Track"
-    elif predicted_completion >= 90:
-        forecast_status = "Minor Spillover Risk"
+
+    if blocked_sp > 0:
+        forecast_status = "Blocked Work Requires Attention"
+    elif actual_completion < 50:
+        forecast_status = "Low Current Completion"
+    elif unfinished_sp > 0:
+        forecast_status = "Sprint Closure Pending"
     else:
-        forecast_status = "Delivery Risk"
+        forecast_status = "Sprint Completed"
 
     return {
-        "predicted_completion": predicted_completion,
+        "predicted_completion": actual_completion,
         "unfinished_sp": unfinished_sp,
-        "predicted_sp": round(predicted_sp, 1),
+        "historical_benchmark": round(historical_benchmark, 1),
         "forecast_status": forecast_status
     }
     
@@ -484,19 +692,42 @@ Immediate attention is required to address outstanding work and improve completi
 """
     capacity_data = developer_workload()
 
-    resource_text = "\n".join(
-f"{member['developer']:<15}"
-f"{member['assignedSp']:<12}"
-f"{member['status']}"
-for member in capacity_data
-)
-    resource_table = f"""
-{'TEAM RESOURCE AVAILABILITY':<35}
-{'-' * 50}
-{'Developer':<15} {'Pending SP':<10} {'Status'}
-{'-' * 50}
-{resource_text}
-"""
+    if capacity_data:
+
+        resource_text = "\n".join(
+            f"{member['developer']:<15} "
+            f"{member['assignedSp']:<12} "
+            f"{member['status']}"
+            for member in capacity_data
+        )
+    else:
+        resource_text = "No team resource data available."
+
+    resource_table = (
+        "TEAM RESOURCE AVAILABILITY\n"
+        + "-" * 60 + "\n"
+        + f"{'Developer':<15} {'Pending SP':<12} {'Status'}\n"
+        + "-" * 60 + "\n"
+        + resource_text
+        )
+
+
+    historical_items = get_historical_open_items()
+    if historical_items:
+        historical_text = "\n".join(
+            item["id"]
+            + " | "
+            + item["sprint"]
+            + " | "
+            + item["state"]
+            + " | "
+            + str(item["daysOpen"])
+            + " days open"
+        for item in historical_items
+        )
+    else:
+        historical_text = "No unresolved historical work."
+
     email_body = f"""
 
 Sprint Health Assessment
@@ -506,10 +737,14 @@ Current sprint status
 {summary_table}
 Velocity Analysis
 {velocity_table}
+
 {resource_table}
 
 Aging Stories
 {aging_text}
+
+Unresolved Historical Work
+{historical_text}
 
 Recommended Actions
 • {'\n• '.join(actions)}
@@ -521,7 +756,6 @@ Regards,
 
 Sprint Health Analyzer
 """
-
     return email_body
 
 def executive_email():
@@ -536,13 +770,9 @@ def executive_email():
 
     ) = calculate_story_count()
 
-    risk = calculate_risk(
-        completed_percentage
-    )
+    risk = calculate_risk(completed_percentage)
 
-    aging_story_ID = (
-        find_aging_story()
-    )
+    aging_story_ID = (find_aging_story())
 
     trend_data = sprint_trend()
        
@@ -565,8 +795,35 @@ def executive_email():
         key_risks.append(
             "Current velocity remains below historical averages."
         )
+    if (
+        total_storypoint > 0
+        and completed_sp == total_storypoint
+        and remaining_sp == 0
+        and blocked_sp == 0
+        ):
+        assessment = (
+            "The sprint has achieved 100% completion,with all committed story points delivered.\n\n"
+            "The sprint health score is " + str(calculate_health_score()) + "/100 and the overall delivery risk is " 
+            + str(risk) + ".\n\n" "The sprint is successfully completed. "
+            "Leadership can focus on reviewing delivery outcomes "
+            "and preparing for the next sprint."
+            )
+        risks_text = "No outstanding delivery risks identified."
 
     leadership_actions = []
+
+    if (
+         total_storypoint > 0
+         and completed_sp == total_storypoint
+         and remaining_sp == 0
+         and blocked_sp == 0
+        ):
+        recommendations_text = (
+        "• Confirm acceptance of completed sprint deliverables.\n"
+        "• Review sprint achievements with stakeholders.\n"
+        "• Capture lessons learned during the retrospective.\n"
+        "• Prepare priorities for the next sprint."
+        )
 
     if blocked_sp > 0:
 
