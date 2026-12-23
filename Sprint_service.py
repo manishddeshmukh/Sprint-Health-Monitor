@@ -4,14 +4,14 @@ from numpy import average
 import pandas as pd
 
 with open(
-    "sprint_data_all_complete.json", "r"
+    "sprint_data_low_completion.json", "r"
     ) as file:
 
     Sprintdata = json.load(file)
 
 
 with open(
-    "work_items_all_complete.json",
+    "work_items_low_completion.json",
     "r"
 ) as file:
 
