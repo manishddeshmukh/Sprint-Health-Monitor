@@ -37,14 +37,9 @@ Include:
 
 1. Root Cause Investigation
    Identify confirmed risks and possible causes.
-2. Top 3 Work Items Requiring Attention
-   Focus on unfinished Active, Blocked, and high-priority New items.
-   Mention actual work-item IDs and developers.
-3. Daily Scrum Action Plan
-   Recommend specific follow-up actions.
-4. Leadership Escalations
+2. Leadership Escalations
    Identify issues requiring management decisions.
-5. Expected Impact Without Intervention
+2. Expected Impact Without Intervention
    Explain potential delivery consequences.
 Important rules:
 - Use only the provided sprint data.
@@ -117,3 +112,45 @@ Keep the response concise, practical, and action-oriented.
     except Exception as e:
 
         return f"Error: {str(e)}"   
+
+def investigate_work_item(item, developer_update):
+    if not developer_update.strip():
+        return "Please enter the latest developer update."
+    prompt = (
+        "Analyze this work item and the latest developer update.\n\n"
+        "WORK ITEM DATA:\n"
+        + json.dumps(item, indent=2)
+        + "\n\nLATEST DEVELOPER UPDATE:\n"
+        + developer_update
+        + "\n\nProvide the following:\n"
+        "1. Confirmed Facts\n"
+        "2. Potential Delivery Impact\n"
+        "3. Recommended Next Action\n"
+        "4. Questions Requiring Clarification\n"
+        "5. Suggested Follow-up Checkpoint\n\n"
+        "Rules:\n"
+        "- Use only the supplied work-item data and update.\n"
+        "- Do not invent blockers, dependencies, or completion dates.\n"
+        "- Clearly distinguish reported information from verified data.\n"
+        "- Do not assume aging means no progress.\n"
+        "- Keep the response under 250 words.\n"
+        "- Make recommendations practical and specific."
+    )
+    response = client.chat.completions.create(
+        model="openai/gpt-oss-120b",
+        messages=[
+            {
+                "role": "system",
+                "content": (
+                    "You are a data-grounded Agile "
+                    "Delivery Investigation Assistant."
+                )
+            },
+            {
+                "role": "user",
+                "content": prompt
+            }
+        ],
+        temperature=0.2
+    )
+    return response.choices[0].message.content

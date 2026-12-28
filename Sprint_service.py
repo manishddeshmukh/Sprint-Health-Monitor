@@ -1,40 +1,68 @@
 
 import json
 from numpy import average
+from pathlib import Path
 import pandas as pd
 
-with open(
-    "sprint_data_low_completion.json", "r"
-    ) as file:
+# with open(
+#     "sprint_data_recoveryafterBlockers.json", "r"
+#     ) as file:
 
-    Sprintdata = json.load(file)
+#     Sprintdata = json.load(file)
+# with open(
+#     "work_items_recoveryafterBlockers.json",
+#     "r"
+# ) as file:
+
+#     work_data = json.load(file)
+
+BASE_PATH = Path(__file__).parent / "Test_Data"
+SCENARIOS = {
+    "Normal Sprint": "healthy_near_complete",
+    "Low Completion": "low_completion",
+    "Critical Blockers": "critical_blockers",
+    "Recovery after Blockers":"recoveryafterBlockers",
+    "Scope Creep": "scope_creep",
+    "All Completed": "all_complete"
+}
 
 
-with open(
-    "work_items_low_completion.json",
-    "r"
-) as file:
+def load_scenario(scenario_name):
+    if scenario_name not in SCENARIOS.values():
+        raise ValueError("Invalid scenario selected")
+    
+    sprint_file = BASE_PATH / f"sprint_data_{scenario_name}.json"
+    work_file = BASE_PATH / f"work_items_{scenario_name}.json"
 
-    work_data = json.load(file)
+    with open(sprint_file, encoding="utf-8") as file:
+        sprint_data = json.load(file)
+    
+    with open(work_file, encoding="utf-8") as file:
+        work_data = json.load(file)    
 
-work_items = work_data["work_items"]
+    return sprint_data, work_data["work_items"]
 
+#work_items = work_data["work_items"]
+# Default data for backward compatibility
+Sprintdata, work_items = load_scenario("healthy_near_complete")
 CURRENT_SPRINT = "Sprint 24"
-
 historical_sprints = Sprintdata["historical_sprints"]
 current_sprint = Sprintdata["current_sprint"]
 
 total_story = 0
 
-def get_current_sprint_items():
+def get_current_sprint_items(items=None, sprint_name=None):
+
+    if items is None:
+        items = work_items
+
+    if sprint_name is None:
+        sprint_name = CURRENT_SPRINT
 
     return [
-
         item
-
-        for item in work_items
-
-        if item["sprint"] == CURRENT_SPRINT
+        for item in items
+        if item.get("sprint") == sprint_name
     ]
 
 def get_historical_open_items():
@@ -52,13 +80,17 @@ def get_historical_open_items():
         historical_items.append(item)
     return historical_items
 
-def scope_change_analysis():
+def scope_change_analysis(sprint_data=None):
+    if sprint_data is None:
+        sprint_data = Sprintdata
     sprint = Sprintdata["current_sprint"]
+    
     current_scope = sprint.get("committedSP", 0)
     added_sp = sprint.get("addedSP", 0)
     removed_sp = sprint.get("removedSP", 0)
     net_change = added_sp - removed_sp
     original_scope = current_scope - net_change
+    
     if original_scope > 0:
         scope_growth = round((net_change / original_scope) * 100,1
         )
@@ -80,9 +112,11 @@ def scope_change_analysis():
         "status": status
     }
 
-def daily_action_items():
-
-    current_items = get_current_sprint_items()
+def daily_action_items(items=None):
+    if items is None:
+        items = work_items
+    
+    current_items = get_current_sprint_items(items)
 
     actions = []
 
@@ -165,9 +199,12 @@ def historical_management_actions():
 
 
 
-def management_action_plan():
-    actions = daily_action_items()
-    current_items = get_current_sprint_items()
+def management_action_plan(items=None):
+    if items is None:
+        items = work_items
+
+    actions = daily_action_items(items)
+    current_items = get_current_sprint_items(items)
 
     items_by_id = {
         item["id"]: item
@@ -268,30 +305,38 @@ def management_action_plan():
 
     return management_actions    
 
-def developer_workload():
-    current_items = get_current_sprint_items()
-    max_capacity = 10
+def developer_workload(items=None):
+    
+    if items is None:
+        items = work_items
+    
+    current_items = get_current_sprint_items(items)
+    #max_capacity = 10
     workload = {}
 
     for item in current_items:
         #if item["state"] != "Done":
-            developer = item["assignedTo"]
+            developer = item.get("assignedTo","Unassigned")
+            state = item.get("state")
             #sp = item["storyPoints"]
             if developer not in workload:
                 workload[developer] = {
                     "developer": developer,
                     "assignedSp":0,
                     "activeStories":0,
-                    "newStories":0
-                    
-                    }
+                    "newStories":0                    
+                }
+            remaining_sp = item.get(
+                "remainingSP",
+                item.get("storyPoints", 0)
+            )
             if item["state"] == "Active":
-                workload[developer]["assignedSp"] += item["storyPoints"]
+                workload[developer]["assignedSp"] += remaining_sp
                 workload[developer]["activeStories"] += 1
 
             elif item["state"] == "New":
-                workload[developer]["assignedSp"] += item["storyPoints"]
-                workload[developer]["newStories"] += 1            
+                workload[developer]["assignedSp"] += remaining_sp
+                workload[developer]["newStories"] += 1
                
     capacity_view = []
 
@@ -309,13 +354,93 @@ def developer_workload():
             "assignedSp":details["assignedSp"],
             "status":status
 
-            })
-        
-
-        
+            })        
     return capacity_view
 
+def next_sprint_capacity(
+    working_days=10,
+    daily_hours=9,
+    meeting_hours=2.5,
+    leave_days=None,
+    planned_sp=None,
+    sprint_data=None,
+    items=None
+):
+    if sprint_data is None:
+        sprint_data = Sprintdata
+    if items is None:
+        items = work_items
+    
+    leave_days = leave_days or {}
+    planned_sp = planned_sp or {}
 
+    historical_sprints = sprint_data["historical_sprints"]
+    total_historical_sp = sum(
+        sprint["completedSP"]
+        for sprint in historical_sprints
+    )
+    total_historical_hours = sum(
+        sprint["capacityHours"]
+        for sprint in historical_sprints
+    )
+    if total_historical_hours > 0:
+        sp_per_hour = (
+            total_historical_sp / total_historical_hours
+        )
+    else:
+        sp_per_hour = 0
+    productive_hours = max(
+        0,
+        daily_hours - meeting_hours
+    )
+    developers = sorted({
+        item["assignedTo"]
+        for item in items
+        if item.get("assignedTo")
+    })
+    capacity_data = []
+    for developer in developers:
+        leave = min(
+            working_days,
+            max(0, leave_days.get(developer, 0))
+        )
+        available_days = working_days - leave
+        available_hours = (
+                available_days * productive_hours
+            )
+        estimated_sp = (
+                available_hours * sp_per_hour
+            )
+        allocated_sp = max(
+                0,
+                planned_sp.get(developer, 0)
+            )
+        estimated_effort_hours = (
+                allocated_sp / sp_per_hour
+        if sp_per_hour > 0
+            else 0
+        )
+        if sp_per_hour == 0:
+            status = "Insufficient Historical Data"
+        elif allocated_sp > estimated_sp:
+            status = "Overallocated"
+        else:
+            status = "Within Planning Capacity"
+        capacity_data.append({
+
+            "Developer": developer,
+            "Working Days": available_days,
+            "Available Hours": round(available_hours, 1),
+            "Estimated SP Capacity": round(estimated_sp, 1),
+            "Planned SP": allocated_sp,
+            "Estimated Effort Hours": round(
+                estimated_effort_hours, 1
+            ),
+            "Status": status
+
+            })
+
+    return capacity_data
 def sprint_trend():
     
     historical_sprints = (Sprintdata["historical_sprints"])
@@ -357,9 +482,12 @@ def sprint_trend():
         
     }
 
-def calculate_story_count():
+def calculate_story_count(items=None):
 
-    current_items = (get_current_sprint_items())    
+    if items is None:
+        items = work_items
+
+    current_items = (get_current_sprint_items(items))    
     
     total_storypoint = 0
     completed_sp = 0
@@ -375,8 +503,10 @@ def calculate_story_count():
             completed_sp += story["storyPoints"]
 
         elif story["state"] == "Blocked":
-            blocked_sp += story["storyPoints"]
-
+            blocked_sp += story.get(
+            "remainingSP",
+            story["storyPoints"]
+            )
         elif story["state"] == "Active":
             active_sp += story["storyPoints"]
 
@@ -395,8 +525,11 @@ def calculate_story_count():
         completed_percentage
         ) 
     
-def calculate_risk(completed_percentage):
+def calculate_risk(completed_percentage, items=None):
 #risk = ""
+    if items is None:
+        items = work_items
+    
     (
         total_storypoint,
         completed_sp,
@@ -405,7 +538,7 @@ def calculate_risk(completed_percentage):
         remaining_sp,
         completion_percentage
     ) = calculate_story_count()
-    current_items = get_current_sprint_items()
+    current_items = get_current_sprint_items(items)
     critical_bugs = 0
 
     for item in current_items:
@@ -431,9 +564,10 @@ def calculate_risk(completed_percentage):
         return risk
     
 #    return risk
-def find_aging_story():
-
-    current_items = get_current_sprint_items()
+def find_aging_story(items=None):
+    if items is None:
+        items = work_items
+    current_items = get_current_sprint_items(items)
     aging_stories = []
 
     for story in current_items:
@@ -466,7 +600,9 @@ def find_aging_story():
 
     return aging_stories
 
-def recommendations():
+def recommendations(items=None):
+    if items is None:
+        items = work_items
     (
         total_storypoint,
         completed_sp,
@@ -475,7 +611,7 @@ def recommendations():
         remaining_sp,
         completed_percentage
 
-    ) = calculate_story_count()
+    ) = calculate_story_count(items)
 
     aging_story_details = find_aging_story()
     aging_count = len(find_aging_story())
@@ -510,7 +646,9 @@ def recommendations():
 
     return {"recommendations":recs}   
 
-def calculate_health_score():
+def calculate_health_score(items=None):
+    if items is None:
+        items = work_items
 
     (
         total_storypoint,
@@ -520,7 +658,7 @@ def calculate_health_score():
         remaining_sp,
         completed_percentage
 
-    ) = calculate_story_count()
+    ) = calculate_story_count(items)
 
     aging_story_details = find_aging_story() or []
     
@@ -561,7 +699,7 @@ def calculate_health_score():
 
     return health_score
 
-def sprint_prediction():
+def sprint_prediction(items=None):
     
     (
         total_storypoint,
@@ -570,7 +708,7 @@ def sprint_prediction():
         active_sp,
         remaining_sp,
         completed_percentage
-    ) = calculate_story_count()
+    ) = calculate_story_count(items)
     
     trend = sprint_trend()
     avg_velocity = trend["avg_velocity"]
@@ -622,10 +760,109 @@ def sprint_prediction():
         "historical_benchmark": round(historical_benchmark, 1),
         "forecast_status": forecast_status
     }
-    
 
-def scrum_master_email():
+def sprint_bug_summary(sprint_data=None, items=None):
 
+    if sprint_data is None:
+        sprint_data = Sprintdata
+
+    if items is None:
+        items = work_items
+
+    sprint = sprint_data["current_sprint"]
+
+    bugs_opened = sprint.get("bugsOpened", 0)
+    bugs_closed = sprint.get("bugsClosed", 0)
+
+    current_items = get_current_sprint_items(items)
+
+    open_bug_items = [
+        item
+        for item in current_items
+        if item.get("type", "").lower() == "bug"
+        and item.get("state") != "Done"
+    ]
+
+    return {
+        "bugs_opened": bugs_opened,
+        "bugs_closed": bugs_closed,
+        "net_bug_change": bugs_opened - bugs_closed,
+        "open_bug_count": len(open_bug_items),
+        "open_bug_ids": [
+            item["id"] for item in open_bug_items
+        ]
+    }   
+def historical_carryover_risk(items=None):
+
+    if items is None:
+        items = work_items
+
+    historical_open = [
+        item
+        for item in items
+        if item.get("sprint") != CURRENT_SPRINT
+        and item.get("state") != "Done"
+    ]
+
+    critical_items = [
+        item
+        for item in historical_open
+        if str(item.get("priority", "")).lower()
+        == "critical"
+    ]
+
+    return {
+        "open_count": len(historical_open),
+        "critical_count": len(critical_items),
+        "open_items": historical_open
+    }
+
+def sprint_delivery_assessment(
+    completion_percentage,
+    velocity_gap,
+    bug_data,
+    carryover
+):
+
+    concerns = []
+
+    if completion_percentage < 50:
+        concerns.append(
+            "Low sprint completion"
+        )
+
+    if velocity_gap > 0:
+        concerns.append(
+            f"Velocity gap of {velocity_gap:.1f} SP"
+        )
+
+    if bug_data["open_bug_count"] > 0:
+        concerns.append(
+            f"{bug_data['open_bug_count']} "
+            "unresolved current-sprint bug(s)"
+        )
+
+    if carryover["critical_count"] > 0:
+        concerns.append(
+            f"{carryover['critical_count']} "
+            "critical historical item(s)"
+        )
+
+    if concerns:
+        return (
+            "Delivery attention required: "
+            + "; ".join(concerns)
+            + "."
+        )
+
+    return (
+        "No delivery concerns identified by "
+        "the configured checks."
+    )
+
+def scrum_master_email(items=None):
+    if items is None:
+        items = work_items
     (
         total_storypoint,
         completed_sp,
@@ -634,7 +871,7 @@ def scrum_master_email():
         remaining_sp,
         completed_percentage
 
-    ) = calculate_story_count()
+    ) = calculate_story_count(items)
     
     aging_story_details = find_aging_story()
 
@@ -690,7 +927,7 @@ Immediate attention is required to address outstanding work and improve completi
 {'Velocity Trend':<30} {trend_data['velocityTrend']:>10}
 {'Forecast Status':<30} {trend_data['forecast_risk']:>10}
 """
-    capacity_data = developer_workload()
+    capacity_data = developer_workload(items)
 
     if capacity_data:
 
@@ -732,12 +969,10 @@ Immediate attention is required to address outstanding work and improve completi
 
 Sprint Health Assessment
 
-The current sprint health score is {calculate_health_score()}/100.
+The current sprint health score is {calculate_health_score(items)}/100.
 Current sprint status
 {summary_table}
-Velocity Analysis
 {velocity_table}
-
 {resource_table}
 
 Aging Stories
@@ -758,8 +993,14 @@ Sprint Health Analyzer
 """
     return email_body
 
-def executive_email():
+def executive_email(items=None, sprint_data=None):
+    if items is None:
+        items = work_items
 
+    if sprint_data is None:
+        sprint_data = Sprintdata
+    
+    
     (
         total_storypoint,
         completed_sp,
@@ -768,7 +1009,7 @@ def executive_email():
         remaining_sp,
         completed_percentage
 
-    ) = calculate_story_count()
+    ) = calculate_story_count(items)
 
     risk = calculate_risk(completed_percentage)
 
@@ -803,7 +1044,7 @@ def executive_email():
         ):
         assessment = (
             "The sprint has achieved 100% completion,with all committed story points delivered.\n\n"
-            "The sprint health score is " + str(calculate_health_score()) + "/100 and the overall delivery risk is " 
+            "The sprint health score is " + str(calculate_health_score(items)) + "/100 and the overall delivery risk is " 
             + str(risk) + ".\n\n" "The sprint is successfully completed. "
             "Leadership can focus on reviewing delivery outcomes "
             "and preparing for the next sprint."
@@ -862,13 +1103,9 @@ def executive_email():
 {'Forecast Status':<30} {trend_data['forecast_risk']:>10}
 """
     email_body = f"""
-Subject: Executive Sprint Health Summary
-
-Dear Leadership Team,
-
 EXECUTIVE OVERVIEW
 
-Current Sprint Health Score: {calculate_health_score()}/100
+Current Sprint Health Score: {calculate_health_score(items)}/100
 Overall Risk Level: {risk}
 
 SPRINT DELIVERY STATUS
@@ -886,7 +1123,7 @@ LEADERSHIP RECOMMENDATIONS
 OVERALL ASSESSMENT
 
 Sprint completion is currently {completed_percentage:.2f}%.
-The sprint health score is {calculate_health_score()}/100 and the overall delivery risk is rated as {risk}.
+The sprint health score is {calculate_health_score(items)}/100 and the overall delivery risk is rated as {risk}.
 Velocity trend is currently {trend_data['velocityTrend']} with a forecast status of {trend_data['forecast_risk']}.
 Management attention is recommended to improve delivery confidence and predictability.
 
@@ -980,7 +1217,7 @@ RECOMMENDED ACTIONS
 OVERALL ASSESSMENT
 
 Sprint health score is currently
-{calculate_health_score()}/100
+{calculate_health_score(items)}/100
 with an overall delivery risk of
 {risk}.
 
@@ -997,7 +1234,13 @@ to improve delivery confidence and sprint predictability.
     return summary
  
 
-def sprint_context():
+def sprint_context(sprint_data=None, items=None):
+    if sprint_data is None:
+        sprint_data = Sprintdata
+
+    if items is None:
+        items = work_items
+    
     (
         total_storypoint,
         completed_sp,
@@ -1006,14 +1249,14 @@ def sprint_context():
         remaining_sp,
         completed_percentage
 
-    ) = calculate_story_count()
+    ) = calculate_story_count(items)
 
     trend_data = sprint_trend()
     aging_story = find_aging_story()
 
     return {
 
-        "health_score":calculate_health_score(),
+        "health_score":calculate_health_score(items),
         "risk":calculate_risk(completed_percentage),
         "completion":completed_percentage,
         "blocked_sp":blocked_sp,
