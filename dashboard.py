@@ -35,7 +35,32 @@ from ai_service import (
     generate_recovery_plan,
     investigate_work_item
 )
+st.markdown("""
+<style>
+    /* Reduce spacing between Streamlit elements */
+    div[data-testid="stVerticalBlock"] {
+        gap: 0.5rem !important;
+    }
 
+    /* Reduce spacing around section headings */
+    div[data-testid="stHeadingWithActionElements"] {
+        margin-top: 0.2rem !important;
+        margin-bottom: 0.2rem !important;
+    }
+
+    /* Reduce space around horizontal dividers */
+    div[data-testid="stDivider"] {
+        margin-top: 0.3rem !important;
+        margin-bottom: 0.3rem !important;
+    }
+
+    /* Reduce spacing around alert messages */
+    div[data-testid="stAlert"] {
+        margin-top: 0.2rem !important;
+        margin-bottom: 0.2rem !important;
+    }
+</style>
+""", unsafe_allow_html=True)
 
 st.set_page_config(
     page_title="Sprint Health Monitor",
@@ -45,7 +70,7 @@ st.set_page_config(
 st.markdown(
     """
     <h1 style='text-align: center; color:#4CAF50;'>
-        🚀 Sprint Health Tracking & Assistant
+        🚀 SprintPulse AI
     </h1>
     """,
     unsafe_allow_html=True
@@ -54,7 +79,7 @@ st.markdown(
 st.markdown(
     """
     <h5 style='text-align: center; color:gray;'>
-        AI-Powered Sprint Risk Analysis & Forecasting
+        AI-Powered Sprint Intelligence | Risk Detection | Recovery Planning
     </h5>
     """,
     unsafe_allow_html=True
@@ -65,6 +90,11 @@ selected_scenario = st.selectbox(
     options=list(SCENARIOS.keys()),
     index=0,
     key="selected_scenario"
+)
+st.caption(
+    "ℹ️ This MVP uses synthetic test data for demonstration "
+    "purposes, and I'd welcome your feedback and suggestions "
+    "for improvement."
 )
 selected_sprint_data, selected_work_items = load_scenario(
     SCENARIOS[selected_scenario]
@@ -203,7 +233,7 @@ with tab1:
             value=forecast_status,
             border=True
         )
-    st.divider()
+    #st.divider()
     # ======================================
     # SPRINT DELIVERY RISKS
     # ======================================
@@ -268,7 +298,6 @@ with tab1:
             f"item(s), including "
             f"{carryover['critical_count']} critical."
         )   
-   
     st.divider()
 # ======================================
 # SPRINT HEALTH STATUS
