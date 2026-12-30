@@ -989,6 +989,9 @@ Immediate attention is required to address outstanding work and improve completi
 Sprint Health Assessment
 
 The current sprint health score is {calculate_health_score(items)}/100.
+Overall Assessment:
+{assessment}
+
 Current sprint status
 {summary_table}
 {velocity_table}
@@ -1003,8 +1006,7 @@ Unresolved Historical Work
 Recommended Actions
 • {'\n• '.join(actions)}
 
-Overall Assessment:
-{assessment}
+
 
 Regards,
 
@@ -1017,8 +1019,7 @@ def executive_email(items=None, sprint_data=None):
         items = work_items
 
     if sprint_data is None:
-        sprint_data = Sprintdata
-    
+        sprint_data = Sprintdata   
     
     (
         total_storypoint,
@@ -1124,8 +1125,12 @@ def executive_email(items=None, sprint_data=None):
     email_body = f"""
 EXECUTIVE OVERVIEW
 
-Current Sprint Health Score: {calculate_health_score(items)}/100
-Overall Risk Level: {risk}
+OVERALL ASSESSMENT
+
+Sprint completion is currently {completed_percentage:.2f}%.
+The sprint health score is {calculate_health_score(items)}/100 and the overall delivery risk is rated as {risk}.
+Velocity trend is currently {trend_data['velocityTrend']} with a forecast status of {trend_data['forecast_risk']}.
+Management attention is recommended to improve delivery confidence and predictability.
 
 SPRINT DELIVERY STATUS
 {summary_table}
@@ -1138,12 +1143,7 @@ KEY RISKS
 LEADERSHIP RECOMMENDATIONS
 • {'\n• '.join(leadership_actions)}
 
-OVERALL ASSESSMENT
 
-Sprint completion is currently {completed_percentage:.2f}%.
-The sprint health score is {calculate_health_score(items)}/100 and the overall delivery risk is rated as {risk}.
-Velocity trend is currently {trend_data['velocityTrend']} with a forecast status of {trend_data['forecast_risk']}.
-Management attention is recommended to improve delivery confidence and predictability.
 
 Regards,
 
@@ -1186,6 +1186,21 @@ def generate_summary():
     summary = f"""
 
 EXECUTIVE SUMMARY
+
+OVERALL ASSESSMENT
+
+Sprint health score is currently
+{calculate_health_score()}/100
+with an overall delivery risk of
+{risk}.
+
+Velocity trend is currently
+{trend_data['velocityTrend']}
+and forecast status is
+{trend_data['forecast_risk']}.
+
+Management attention is recommended
+to improve delivery confidence and sprint predictability.
 
 Sprint Health Score:
 {calculate_health_score()}/100
@@ -1232,20 +1247,7 @@ RECOMMENDED ACTIONS
 
 • {'\n• '.join(actions)}
 
-OVERALL ASSESSMENT
 
-Sprint health score is currently
-{calculate_health_score(items)}/100
-with an overall delivery risk of
-{risk}.
-
-Velocity trend is currently
-{trend_data['velocityTrend']}
-and forecast status is
-{trend_data['forecast_risk']}.
-
-Management attention is recommended
-to improve delivery confidence and sprint predictability.
 
 """
 
