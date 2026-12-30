@@ -44,20 +44,20 @@ st.markdown("""
 
     /* Reduce spacing around section headings */
     div[data-testid="stHeadingWithActionElements"] {
-        margin-top: 0.2rem !important;
-        margin-bottom: 0.2rem !important;
+        margin-top: 0.1rem !important;
+        margin-bottom: 0.1rem !important;
     }
 
     /* Reduce space around horizontal dividers */
     div[data-testid="stDivider"] {
-        margin-top: 0.3rem !important;
-        margin-bottom: 0.3rem !important;
+        margin-top: 0.2rem !important;
+        margin-bottom: 0.2rem !important;
     }
 
     /* Reduce spacing around alert messages */
     div[data-testid="stAlert"] {
-        margin-top: 0.2rem !important;
-        margin-bottom: 0.2rem !important;
+        margin-top: 0.1rem !important;
+        margin-bottom: 0.1rem !important;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -99,17 +99,24 @@ st.caption(
 selected_sprint_data, selected_work_items = load_scenario(
     SCENARIOS[selected_scenario]
 )
+# ======================================
+# BOLD NAVIGATION TABS
+# ======================================
 
-tab1, tab2, tab3, tab4, tab5,tab6  = st.tabs([
-    "Dashboard",
-    "Scrum Master",
-    "Executive Summary",
-    "AI Assistant",
-    "Action Center",
-    "Next Sprint Planning"
+
+tab1, tab2, tab3, tab4, tab5,tab6,tab7  = st.tabs([
+    "**Dashboard**",
+    "**Scrum Master**",
+    "**Executive Summary**",
+    "**AI Assistant**",
+    "**Action Center**",
+    "**Next Sprint Planning**",
+    "**💬 Feedback & Suggestions**"
 ])
 
-
+trend = sprint_trend(
+    sprint_data=selected_sprint_data
+)
 trend_data = sprint_trend()
 (
     total_storypoint,
@@ -120,8 +127,15 @@ trend_data = sprint_trend()
     completed_percentage
 
 ) = calculate_story_count(selected_work_items)
-
-risk = calculate_risk(completed_percentage,selected_work_items)
+health = calculate_health_score(
+    items=selected_work_items,
+    sprint_data=selected_sprint_data
+)
+risk = calculate_risk(
+    completed_percentage,
+    items=selected_work_items,
+    sprint_data=selected_sprint_data
+)
 historical_df = pd.DataFrame(selected_sprint_data["historical_sprints"])
 current_df = pd.DataFrame([selected_sprint_data["current_sprint"]])
 df = pd.concat(
@@ -175,7 +189,7 @@ with tab1:
     with col1:
         st.metric(
             label= "Sprint Health",
-            value= f"{calculate_health_score(selected_work_items)}/100",
+            value= f"{health}/100",
             border = True
         )
 
@@ -302,14 +316,16 @@ with tab1:
 # ======================================
 # SPRINT HEALTH STATUS
 # ======================================
-    score = calculate_health_score(selected_work_items)
+    score = health
 
     if score >= 80:
         st.success("✅ Healthy Sprint")
     elif score >= 60:
         st.warning("⚠ Sprint Needs Attention")    
     st.subheader("📌 Sprint Scope Change")
-    scope = scope_change_analysis(selected_sprint_data)
+    scope = scope_change_analysis(
+    sprint_data=selected_sprint_data
+    )
     col1, col2, col3 = st.columns(3)
     with col1:
         st.metric(
@@ -356,9 +372,7 @@ with tab1:
         st.info(
             f"ℹ️ Sprint scope reduced by "
             f"{abs(scope['net_change'])} SP."
-        )
-
-    st.divider()
+        )    
 # ======================================
 # SPRINT PROGRESS
 # ======================================
@@ -393,11 +407,11 @@ with tab1:
 with tab2:
 
     st.subheader("Scrum Master Summary")
-    st.code(scrum_master_email(selected_work_items))
+    st.code(scrum_master_email(items=selected_work_items,sprint_data=selected_sprint_data))
 
 with tab3:
     st.subheader("Executive Summary")
-    st.code(executive_email(selected_work_items))
+    st.code(executive_email(items=selected_work_items,sprint_data=selected_sprint_data))
 
 with tab4:
     
@@ -430,7 +444,7 @@ with tab4:
     st.caption(
     "Historical benchmark is based on previous sprint velocity. "
     "It is not a prediction of final sprint completion."
-)
+    )
 
     st.subheader("AI Sprint Recovery Assistant")
     status = st.empty()
@@ -438,16 +452,15 @@ with tab4:
     if st.button("Generate Recovery Plan"):
 
         #context = sprint_context()
-
         #st.json(context)
 
         with st.spinner("AI is analyzing sprint data..."):
 
             plan = generate_recovery_plan(sprint_context(selected_sprint_data,selected_work_items))
 
-        st.success("Recovery plan generated")
-        
+        st.success("Recovery plan generated")        
         st.write(plan)
+
 with tab5:
     st.subheader("🎯 Current Work items status")
 
@@ -475,10 +488,8 @@ with tab5:
     else:
         st.success("No outstanding work items.")   
 
-    st.divider()
-
     st.subheader("⚠️ Unresolved Work from Previous Sprints")
-    historical_items = get_historical_open_items()
+    historical_items = get_historical_open_items(selected_work_items)
     if historical_items:
         historical_data = []
         for item in historical_items:
@@ -508,15 +519,11 @@ with tab5:
     else:
         st.success("No unresolved historical work identified.")
 
-
-
-    st.divider()
-
     st.subheader("🎯 Today's Management Action Plan")
     management_actions = management_action_plan(selected_work_items)
     top_actions = management_actions[:4]
     other_actions = management_actions[4:]
-    historical_actions = historical_management_actions()
+    historical_actions = historical_management_actions(selected_work_items)
     if management_actions:
         st.markdown("### Immediate Management Priorities")
     
@@ -542,6 +549,7 @@ with tab5:
             st.write("**Outstanding Work:** "+ str(action["remaining_sp"]) + " SP")
             st.write("**Management Action:** " + action["action"])
             st.write("**Expected Outcome:** " + action["outcome"])
+            
             if st.button(
                 "🤖 Investigate",
                 key="investigate_" + work_id
@@ -556,10 +564,10 @@ with tab5:
                     "but integration testing is pending."
                     )
                 )
-            if st.button(
-                    "Analyze Update",
-                    key="analyze_" + work_id
-                ):
+                if st.button(
+                        "Analyze Update",
+                        key="analyze_" + work_id
+                    ):
                     if not developer_update.strip():
 
                         st.warning(
@@ -608,7 +616,7 @@ with tab5:
             )
     else:
         st.success("No outstanding management actions.")
-st.divider()
+
 with tab6:
     st.subheader("📅 Next Sprint Capacity Planning")
     st.write(
@@ -694,8 +702,10 @@ with tab6:
             daily_hours=daily_hours,
             meeting_hours=meeting_hours,
             leave_days=leave_data,
-            planned_sp=planned_data
-        )
+            planned_sp=planned_data,
+            sprint_data=selected_sprint_data,
+            items=selected_work_items
+            )
         df_result = pd.DataFrame(capacity_result)
         st.subheader("📊 Capacity Validation")
         st.dataframe(
@@ -768,7 +778,7 @@ with tab6:
                 targets = ", ".join(available_developers)
                 suggestion = (
                     f"💡 Consider redistributing approximately "
-                    f"{excess_sp:.1f} SP of planned work "
+                    f"{total_excess_sp:.1f} SP of planned work "
                     f"from {overloaded_text} to developers "
                     f"with spare capacity ({targets}). "
                     f"Move complete stories or tasks where practical."
@@ -786,9 +796,25 @@ with tab6:
                 f"their individual planning limits.\n\n"
                 f"{suggestion}"
             )           
+with tab7:
 
+    st.subheader("💬 Feedback & Suggestions")
+
+    st.write(
+        "Thank you for exploring SprintPulse AI! "
+        "Your feedback will help improve this MVP."
+    )
+
+    feedback_url = (
+        "https://forms.cloud.microsoft/r/GU7fmVA0Tk?embed=true"
+    )
+    st.iframe(
+        feedback_url,
+        width="stretch",
+        height=750,
+        alt="SprintPulse AI Feedback Form"
+    )
 st.markdown("---")
-
 st.caption(
     "Sprint Health Assistant v1.0"
 )

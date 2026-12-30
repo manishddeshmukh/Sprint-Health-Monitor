@@ -51,10 +51,12 @@ current_sprint = Sprintdata["current_sprint"]
 
 total_story = 0
 
-def get_current_sprint_items(items=None, sprint_name=None):
+def get_current_sprint_items(items=None,sprint_name=None):
 
     if items is None:
         items = work_items
+    if sprint_name is None:
+        sprint_name = CURRENT_SPRINT
 
     if sprint_name is None:
         sprint_name = CURRENT_SPRINT
@@ -65,7 +67,11 @@ def get_current_sprint_items(items=None, sprint_name=None):
         if item.get("sprint") == sprint_name
     ]
 
-def get_historical_open_items():
+def get_historical_open_items(items=None,sprint_name=None):
+    if items is None:
+        items = work_items
+    if sprint_name is None:
+        sprint_name = CURRENT_SPRINT
     historical_items = []
     current_ids = {item["id"]
         for item in get_current_sprint_items()
@@ -83,7 +89,7 @@ def get_historical_open_items():
 def scope_change_analysis(sprint_data=None):
     if sprint_data is None:
         sprint_data = Sprintdata
-    sprint = Sprintdata["current_sprint"]
+    sprint = sprint_data["current_sprint"]
     
     current_scope = sprint.get("committedSP", 0)
     added_sp = sprint.get("addedSP", 0)
@@ -160,7 +166,9 @@ def daily_action_items(items=None):
     #print(actions)
     return actions
 
-def historical_management_actions():
+def historical_management_actions(items=None):
+    if items is None:
+        items = work_items
     historical_items = get_historical_open_items()
     actions = []
     for item in historical_items:
@@ -441,7 +449,9 @@ def next_sprint_capacity(
             })
 
     return capacity_data
-def sprint_trend():
+def sprint_trend(sprint_data=None):
+    if sprint_data is None:
+        sprint_data = Sprintdata
     
     historical_sprints = (Sprintdata["historical_sprints"])
     current_sprint = Sprintdata["current_sprint"]
@@ -525,10 +535,13 @@ def calculate_story_count(items=None):
         completed_percentage
         ) 
     
-def calculate_risk(completed_percentage, items=None):
+def calculate_risk(completed_percentage, items=None,sprint_data=None):
 #risk = ""
     if items is None:
         items = work_items
+    if sprint_data is None:
+        sprint_data = Sprintdata
+
     
     (
         total_storypoint,
@@ -646,9 +659,11 @@ def recommendations(items=None):
 
     return {"recommendations":recs}   
 
-def calculate_health_score(items=None):
+def calculate_health_score(items=None,sprint_data=None):
     if items is None:
         items = work_items
+    if sprint_data is None:
+        sprint_data = Sprintdata
 
     (
         total_storypoint,
@@ -860,9 +875,13 @@ def sprint_delivery_assessment(
         "the configured checks."
     )
 
-def scrum_master_email(items=None):
+def scrum_master_email(items=None,sprint_data=None):
     if items is None:
         items = work_items
+    if sprint_data is None:
+        sprint_data = Sprintdata
+    
+
     (
         total_storypoint,
         completed_sp,
@@ -1111,7 +1130,6 @@ Overall Risk Level: {risk}
 SPRINT DELIVERY STATUS
 {summary_table}
 
-TREND ANALYSIS
 {velocity_table}
 
 KEY RISKS
